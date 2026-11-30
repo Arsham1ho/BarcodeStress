@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import csv
-import html
 import json
 from collections import defaultdict
 from pathlib import Path
@@ -220,104 +219,11 @@ Green border: read. Red: not read. Caption: symbology, print grade, severity, mo
     return rep
 
 
-STYLE = """
-:root{--ink:#16181d;--muted:#5d6470;--line:#e3e5e9;--accent:#c2410c;--bg:#fbfbfa}
-*{box-sizing:border-box}
-body{font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,sans-serif;color:var(--ink);background:var(--bg);
-max-width:1000px;margin:0 auto;padding:48px 24px 80px}
-h1{font-size:34px;line-height:1.15;margin:0 0 12px;letter-spacing:-.01em}h2{font-size:21px;margin:44px 0 10px}
-h3{font-size:16px;margin:26px 0 8px}p,li{max-width:70ch}a{color:var(--accent)}
-table{border-collapse:collapse;margin:10px 0 18px;font-variant-numeric:tabular-nums;font-size:15px}
-th,td{text-align:left;padding:5px 18px 5px 0;border-bottom:1px solid var(--line)}th{font-weight:600}
-img{max-width:100%;display:block;margin:10px 0;border-radius:4px}
-code{font:13.5px ui-monospace,SFMono-Regular,Menlo,monospace;background:#f0f1f3;padding:1px 5px;border-radius:3px}
-pre{background:#16181d;color:#e8e9ec;padding:14px 16px;border-radius:6px;overflow-x:auto}pre code{background:none;color:inherit;padding:0}
-nav{font-size:14px;color:var(--muted);margin-bottom:28px}nav a{color:var(--muted);margin-right:16px}
-"""
+def page(body_md: str, title: str, nav: str = "", backdrop: str | None = None) -> str:
+    from . import web
 
-
-def _inline(text: str) -> str:
-    import re
-
-    t = html.escape(text)
-    t = re.sub(r"`([^`]+)`", r"<code>\1</code>", t)
-    t = re.sub(r"\*\*([^*]+)\*\*", r"<strong>\1</strong>", t)
-    t = re.sub(r"\[([^\]]+)\]\(([^)]+)\)", r'<a href="\2">\1</a>', t)
-    return t
-
-
-def md_to_html(md: str) -> str:
-    """Markdown to HTML for the subset the report, card and site use: headings,
-    paragraphs, tables, images, fenced code, bullet lists, bold, code, links."""
-    out: list[str] = []
-    table: list[str] = []
-    para: list[str] = []
-    items: list[str] = []
-    code: list[str] | None = None
-
-    def cells(r: str) -> list[str]:
-        return [c.strip() for c in r.strip().strip("|").split("|")]
-
-    def flush():
-        if para:
-            out.append(f"<p>{_inline(' '.join(para))}</p>")
-            para.clear()
-        if items:
-            out.append("<ul>" + "".join(f"<li>{_inline(i)}</li>" for i in items) + "</ul>")
-            items.clear()
-        if table:
-            rows = [r for r in table if not set(r.replace("|", "").strip()) <= set("-: ")]
-            head, *body = rows
-            out.append("<table><thead><tr>" + "".join(f"<th>{_inline(c)}</th>" for c in cells(head)) + "</tr></thead><tbody>"
-                       + "".join("<tr>" + "".join(f"<td>{_inline(c)}</td>" for c in cells(r)) + "</tr>" for r in body)
-                       + "</tbody></table>")
-            table.clear()
-
-    for line in md.splitlines():
-        if code is not None:
-            if line.startswith("```"):
-                out.append("<pre><code>" + html.escape("\n".join(code)) + "</code></pre>")
-                code = None
-            else:
-                code.append(line)
-            continue
-        if line.startswith("```"):
-            flush()
-            code = []
-        elif line.startswith("|"):
-            if para or items:
-                flush()
-            table.append(line)
-        elif line.startswith("- "):
-            if para or table:
-                flush()
-            items.append(line[2:])
-        elif line.startswith("  ") and items:
-            items[-1] += " " + line.strip()
-        elif line.startswith("#"):
-            flush()
-            level = len(line) - len(line.lstrip("#"))
-            out.append(f"<h{level}>{_inline(line[level:].strip())}</h{level}>")
-        elif line.startswith("!["):
-            flush()
-            alt = line[2 : line.index("]")]
-            src = line[line.index("(") + 1 : line.rindex(")")]
-            out.append(f'<img src="{html.escape(src)}" alt="{html.escape(alt)}">')
-        elif not line.strip():
-            flush()
-        else:
-            if table or items:
-                flush()
-            para.append(line.strip())
-    flush()
-    return "".join(out)
-
-
-def page(body_md: str, title: str, nav: str = "") -> str:
-    return (f'<!doctype html><html lang="en"><head><meta charset="utf-8">'
-            f'<meta name="viewport" content="width=device-width,initial-scale=1">'
-            f"<title>{html.escape(title)}</title><style>{STYLE}</style></head><body>{nav}{md_to_html(body_md)}</body></html>")
+    return web.shell(title, web.md_to_html(body_md), backdrop=backdrop, nav_html=nav)
 
 
 def _html(md: str, title: str) -> str:
-    return page(md, f"{title} quality report")
+    return page(md, f"{title} quality report", backdrop="grid_clean.jpg")

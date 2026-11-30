@@ -1,14 +1,15 @@
 """Build the GitHub Pages site from a validated dataset.
 
-    uv run python scripts/build_site.py data/retail-stress-1k --out site [--bench runs/synth/real_eval.md]
+    uv run python scripts/build_site.py data/retail-stress-1k --out site [--bench runs/synth/real_eval.json]
 
-Every number on the landing page is computed here from validation.json and the
-COCO attributes, not typed by hand.
+Every number on the site is computed here from validation.json and the COCO
+attributes, not typed by hand.
 """
 
 from __future__ import annotations
 
 import argparse
+import html
 import json
 import shutil
 import zipfile
@@ -18,36 +19,57 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from barcodestress.report import page, wilson
+from barcodestress import web
+from barcodestress.report import wilson
 
 REPO = "https://github.com/Arsham1ho/BarcodeStress"
-NAV = (f'<nav><a href="index.html">BarcodeStress</a><a href="report/index.html">Validation report</a>'
-       f'<a href="card.html">Dataset card</a><a href="sample.zip">Sample (48 images)</a><a href="{REPO}">GitHub</a></nav>')
+CONDS = ["motion_blur", "perspective", "glare", "low_light"]
+LABEL = {"clean": "Clean", "low_light": "Low light", "glare": "Glare", "motion_blur": "Motion blur", "perspective": "Steep tilt"}
+
+
+def nav_for(prefix: str, current: str) -> str:
+    links = [("Results", f"{prefix}index.html#results", False), ("Method", f"{prefix}index.html#method", True),
+             ("Report", f"{prefix}report/index.html", False), ("Dataset card", f"{prefix}card.html", True)]
+    return web.nav(links, f"{prefix}index.html", REPO, current)
 
 
 def rate(rows, pred):
     sel = [r for r in rows if pred(r)]
-    k = sum(r["read"] for r in sel)
-    return k, len(sel)
+    return sum(r["read"] for r in sel), len(sel)
 
 
-def pct(k, n):
-    return f"{k / n:.0%}" if n else "n/a"
+# ---------------------------------------------------------------- images
 
 
-def samples(ds: Path, coco: dict, out: Path) -> None:
-    want = [("clean", 0), ("low_light", 2), ("glare", 1), ("motion_blur", 2),
-            ("perspective", 3), ("low_light", 3), ("glare", 2), ("perspective", 2)]
-    tiles = []
-    used = set()
-    for cond, sev in want:
+def backdrop(ds: Path, coco: dict, out: Path) -> None:
+    """A mosaic of photo-background frames, softened: the glass frosts real content."""
+    # photo backgrounds are recorded by file name, generated ones by kind
+    picks = [i for i in coco["images"] if i["attributes"]["background"].endswith(".jpg")
+             and i["attributes"]["condition"] in ("clean", "perspective", "motion_blur")][:12]
+    tiles = [cv2.resize(cv2.imread(str(ds / i["file_name"])), (480, 360), interpolation=cv2.INTER_AREA) for i in picks]
+    grid = np.vstack([np.hstack(tiles[r * 4:(r + 1) * 4]) for r in range(3)])
+    grid = cv2.GaussianBlur(grid, (0, 0), 7)
+    cv2.imwrite(str(out), grid, [cv2.IMWRITE_JPEG_QUALITY, 72, cv2.IMWRITE_JPEG_PROGRESSIVE, 1])
+
+
+SHOTS = [("clean", 0), ("low_light", 2), ("glare", 1), ("motion_blur", 2),
+         ("perspective", 3), ("low_light", 3), ("glare", 2), ("perspective", 2)]
+
+
+def shots(ds: Path, coco: dict, out: Path) -> list[tuple[str, str]]:
+    (out / "img").mkdir(exist_ok=True)
+    res, used = [], set()
+    for k, (cond, sev) in enumerate(SHOTS):
         im = next(i for i in coco["images"] if i["attributes"]["condition"] == cond and i["attributes"]["severity"] == sev
                   and i["id"] not in used and i["id"] > 40)
         used.add(im["id"])
-        t = cv2.resize(cv2.imread(str(ds / im["file_name"])), (480, 360), interpolation=cv2.INTER_AREA)
-        tiles.append(t)
-    grid = np.vstack([np.hstack(tiles[:4]), np.hstack(tiles[4:])])
-    cv2.imwrite(str(out), grid, [cv2.IMWRITE_JPEG_QUALITY, 84])
+        a = im["attributes"]
+        img = cv2.resize(cv2.imread(str(ds / im["file_name"])), (640, 480), interpolation=cv2.INTER_AREA)
+        name = f"img/shot_{k}.jpg"
+        cv2.imwrite(str(out / name), img, [cv2.IMWRITE_JPEG_QUALITY, 82, cv2.IMWRITE_JPEG_PROGRESSIVE, 1])
+        sev_txt = "" if cond == "clean" else f" · {sev}"
+        res.append((name, f"{LABEL[cond]}{sev_txt} · grade {a['print_grade']}"))
+    return res
 
 
 def sample_zip(ds: Path, coco: dict, out: Path, n: int = 48) -> None:
@@ -68,11 +90,160 @@ def sample_zip(ds: Path, coco: dict, out: Path, n: int = 48) -> None:
                    "Backgrounds: CC0 photos from Poly Haven (polyhaven.com) and generated surfaces.\n")
 
 
+# ---------------------------------------------------------------- charts
+
+
+def charts(rows: list[dict]) -> str:
+    k0, n0 = rate(rows, lambda r: r["condition"] == "clean")
+    series = {}
+    for c in CONDS:
+        pts = []
+        for s in (1, 2, 3):
+            k, n = rate(rows, lambda r, c=c, s=s: r["condition"] == c and r["severity"] == s)
+            pts.append((s, k / n, k, n))
+        series[c] = pts
+    grades = []
+    for g in "ABCDF":
+        k, n = rate(rows, lambda r, g=g: r["print_grade"] == g and r["severity"] <= 1)
+        lo, hi = wilson(k, n)
+        grades.append((g, k / n, lo, hi, k, n))
+    return ('<div class="charts">' + web.line_chart(series, (k0 / n0, k0, n0))
+            + web.bar_chart(grades, "Read rate by print grade, clean and mild captures") + "</div>")
+
+
+# ---------------------------------------------------------------- pages
+
+
+def landing(ds: Path, coco: dict, v: dict, out: Path, bench: dict | None) -> str:
+    rows = v["rows"]
+    n = len(rows)
+    hit = sum(i["attributes"]["print_grade"] == i["attributes"]["print_grade_target"] for i in coco["images"])
+    read = sum(r["read"] for r in rows)
+    problems = defaultdict(int)
+    for r in rows:
+        for p in r["problems"]:
+            problems[p] += 1
+    bugs = sum(r["status"] == "generator_bug" for r in rows)
+    misreads = [r for r in rows if "misread" in r["problems"] or "other_code" in r["problems"]]
+
+    gallery = "".join(f'<figure class="shot"><img src="{src}" alt="{html.escape(cap)}" loading="lazy" width="640" height="480">'
+                      f"<figcaption>{html.escape(cap)}</figcaption></figure>" for src, cap in shots(ds, coco, out))
+
+    k0, n0 = rate(rows, lambda r: r["condition"] == "clean")
+    trs = f"<tr><td>Clean</td><td>{web.meter(k0 / n0)}</td><td></td><td></td></tr>"
+    for c in CONDS:
+        cells = "".join(f"<td>{web.meter(k / n)}</td>" for k, n in
+                        (rate(rows, lambda r, c=c, s=s: r["condition"] == c and r["severity"] == s) for s in (1, 2, 3)))
+        trs += f"<tr><td>{LABEL[c]}</td>{cells}</tr>"
+    table = ('<div class="tbl"><table><thead><tr><th>Condition</th><th>Severity 1</th><th>2</th><th>3</th></tr></thead>'
+             f"<tbody>{trs}</tbody></table></div>")
+    per = n // 13
+    lo, hi = wilson(per // 2, per)
+
+    mis = "".join(
+        f'<li><span class="k">{LABEL[r["condition"]]} {r["severity"]}</span>'
+        f'<span><code>{html.escape(r["payload"])}</code><span class="arrow">read as</span>'
+        + ", ".join(f"<code>{html.escape(d['text'])}</code>" for d in r["decoded"]) + "</span>"
+        f'<span class="muted">{"A shorter UPC-E read out of part of the bars" if "other_code" in r["problems"] else "A different EAN-13 that still passes its check digit"}</span></li>'
+        for r in misreads)
+
+    if bench:
+        brow = "".join(f"<tr><td>{html.escape(b['condition'])}</td><td>{b['photos']}</td><td>{web.meter(b['recall50'])}</td>"
+                       f"<td>{web.meter(b['read_full'])}</td><td>{web.meter(b['read_either'])}</td></tr>" for b in bench["per_condition"])
+        sim = (f"<p>mAP50 <strong>{bench['mAP50']:.3f}</strong>, mAP50-95 <strong>{bench['mAP50_95']:.3f}</strong> on real phone photos, "
+               "for a detector that never saw a real image in training.</p>"
+               '<div class="tbl"><table><thead><tr><th>Condition</th><th>Photos</th><th>Detected</th><th>Read, full frame</th>'
+               f"<th>Read, frame or crop</th></tr></thead><tbody>{brow}</tbody></table></div>")
+    else:
+        sim = ('<div class="pending"><span class="dot" aria-hidden="true"></span><div><strong>Real-photo test in progress.</strong>'
+               "<p>A YOLOv8n detector is trained on 3,000 BarcodeStress images (washed-out symbols left out) and will be "
+               "tested on 150 phone photos of product barcodes, per condition. The results replace this note when they "
+               f'are in. Scripts and the capture protocol: <a href="{REPO}/tree/main/bench">bench/</a>.</p></div></div>')
+
+    body = f"""
+<header class="glass hero">
+  <h1>Barcodes in the conditions<br>where scanning fails.</h1>
+  <p class="lead">BarcodeStress generates synthetic barcode and QR datasets under low light, glare, motion blur, steep
+  angles and print damage. Every label is graded to ISO/IEC 15416, every image is annotated and decoded, and every
+  dataset rebuilds byte for byte from its seed.</p>
+  <div class="cta"><a class="btn btn-primary" href="{REPO}">View on GitHub</a>
+  <a class="btn btn-glass" href="sample.zip">Download 48 images</a>
+  <a class="btn btn-glass" href="report/index.html">Validation report</a></div>
+  <div class="figures">
+    <div><b>{n:,}</b><span>images, seed 7</span></div>
+    <div><b>{hit / n:.1%}</b><span>labels on their target ISO grade</span></div>
+    <div><b>{bugs}</b><span>generator bugs or broken annotations</span></div>
+    <div><b>{len(misreads)}</b><span>misreads caught by decoding</span></div>
+  </div>
+</header>
+
+<section class="glass panel" aria-labelledby="g">
+  <h2 id="g">Eight frames from the set</h2>
+  <p>Labels on CC0 surface photos and generated cardboard and shelves, each with one capture condition and a measured print grade.</p>
+  <div class="gallery">{gallery}</div>
+</section>
+
+<section class="glass panel" id="results" aria-labelledby="r">
+  <h2 id="r">What still reads</h2>
+  <p>zxing-cpp decoded {read} of {n:,} frames. The print grade measured on the flat label predicts what a decoder reads in the photo.</p>
+  {charts(rows)}
+  <div class="cols">
+    <div><h3>By condition and severity</h3>{table}
+    <p class="muted">About {per} images per cell, so a rate near 50% is good to {lo:.0%} to {hi:.0%}. Every interval is in the <a href="report/index.html">report</a>.</p></div>
+    <div><h3>Data checks</h3><div class="tbl"><table><tbody>
+      <tr><td>Generator bugs</td><td>{bugs}</td></tr>
+      <tr><td>Boxes off the decoded symbol</td><td>{problems.get('box_drift', 0)}</td></tr>
+      <tr><td>Duplicate images</td><td>{len(v['exact_duplicates']) + len(v['near_duplicates'])}</td></tr>
+      <tr><td>COCO and YOLO disagreements</td><td>{len(v['yolo_coco_mismatches'])}</td></tr>
+      <tr><td>Symbols washed out by glare</td><td>{problems.get('symbol_washed_out', 0)}</td></tr>
+    </tbody></table></div>
+    <p class="muted">Washed-out symbols are annotated but invisible; training leaves them out.</p></div>
+  </div>
+</section>
+
+<section class="glass panel" aria-labelledby="m">
+  <h2 id="m">Misreads found</h2>
+  <p>A decoder returning a wrong code is worse than returning nothing. Every one here passed its symbology's check digit.</p>
+  <ul class="misreads">{mis}</ul>
+</section>
+
+<section class="glass panel" id="method" aria-labelledby="h">
+  <h2 id="h">How an image is made</h2>
+  <ol class="steps">
+    <li><b>Symbol</b>EAN-13, Code 128, GS1 QR or Data Matrix from the zxing-cpp encoder, one pixel per module, with GS1 and ISO quiet zones.</li>
+    <li><b>Damage to a measured grade</b>Fading, ink spread, voids, specks, scratches, smudges, crumples, tears, increased until an ISO/IEC 15416 grader measures the target grade.</li>
+    <li><b>Scene</b>The label in 3D on a surface photo, with shadow and uneven light. The symbol's corners go through the same homography, so the box is exact.</li>
+    <li><b>Capture</b>Sensor noise in low light, a specular hotspot, blur across the bars or a steep tilt, at three severities, then JPEG.</li>
+  </ol>
+</section>
+
+<section class="glass panel" aria-labelledby="s">
+  <h2 id="s">Synthetic training, real photos</h2>
+  {sim}
+</section>
+
+<section class="glass panel" aria-labelledby="u">
+  <h2 id="u">Use it</h2>
+  <pre><code>git clone {REPO}
+cd BarcodeStress &amp;&amp; uv sync
+uv run barcodestress generate templates/retail-stress.yaml --out data/retail --count 1000
+uv run barcodestress validate data/retail   # decode every image, write the report
+uv run barcodestress verify data/retail     # rebuild from the seed, compare every hash</code></pre>
+  <p class="muted">Method, limits and the template format are in the <a href="{REPO}#readme">README</a>. <a href="card.html">Dataset card</a> for this set.</p>
+</section>
+
+<footer><span>MIT licence. Background photos CC0 from <a href="https://polyhaven.com">Poly Haven</a>.</span>
+<span>Seyedarsham Hosseini</span></footer>
+"""
+    return web.shell("BarcodeStress: barcodes in the conditions where scanning fails", body, backdrop="bg.jpg",
+                     nav_html=nav_for("", ""), description="Synthetic barcode datasets under low light, glare, blur and print damage, graded to ISO/IEC 15416 and validated by decoding.")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("dataset", type=Path)
     ap.add_argument("--out", type=Path, default=Path("site"))
-    ap.add_argument("--bench", type=Path, help="real_eval.md from bench/eval_real.py")
+    ap.add_argument("--bench", type=Path, help="real_eval.json from bench/eval_real.py")
     a = ap.parse_args()
     ds, out = a.dataset, a.out
     if out.exists():
@@ -81,109 +252,23 @@ def main() -> None:
 
     v = json.loads((ds / "validation.json").read_text())
     coco = json.loads((ds / "annotations" / "coco.json").read_text())
-    attrs = {i["file_name"]: i["attributes"] for i in coco["images"]}
-    rows = v["rows"]
-    n = len(rows)
+    bench = json.loads(a.bench.read_text()) if a.bench and a.bench.exists() else None
 
-    shutil.copytree(ds / "report", out / "report")
-    (out / "report" / "index.html").write_text(
-        page((ds / "report" / "report.md").read_text(), "BarcodeStress validation report",
-             NAV.replace('href="', 'href="../').replace('href="../https', 'href="https')))
-    (out / "card.html").write_text(page((ds / "DATASET_CARD.md").read_text(), "BarcodeStress dataset card", NAV))
-    samples(ds, coco, out / "samples.jpg")
-    shutil.copy(ds / "report" / "read_rate.png", out / "read_rate.png")
+    backdrop(ds, coco, out / "bg.jpg")
     sample_zip(ds, coco, out / "sample.zip")
+    (out / "index.html").write_text(landing(ds, coco, v, out, bench))
 
-    hit = sum(i["attributes"]["print_grade"] == i["attributes"]["print_grade_target"] for i in coco["images"])
-    read = sum(r["read"] for r in rows)
-    status = defaultdict(int)
-    for r in rows:
-        status[r["status"]] += 1
-    problems = defaultdict(int)
-    for r in rows:
-        for p in r["problems"]:
-            problems[p] += 1
-
-    conds = ["motion_blur", "perspective", "glare", "low_light"]
-    k0, n0 = rate(rows, lambda r: r["condition"] == "clean")
-    cond_rows = "\n".join(
-        f"| {c.replace('_', ' ')} | " + " | ".join(
-            pct(*rate(rows, lambda r, c=c, s=s: r["condition"] == c and r["severity"] == s)) for s in (1, 2, 3)) + " |"
-        for c in conds)
-    grade_cells = " | ".join(pct(*rate(rows, lambda r, g=g: r["print_grade"] == g and r["severity"] <= 1)) for g in "ABCDF")
-    per_cell = n // 13
-    lo, hi = wilson(per_cell // 2, per_cell)
-    misreads = [r for r in rows if "misread" in r["problems"] or "other_code" in r["problems"]]
-    mis_lines = "\n".join(
-        f"- `{r['payload']}` ({r['symbology']}, {r['condition'].replace('_', ' ')} {r['severity']}) read as "
-        + ", ".join(f"`{d['text']}` ({d['format']})" for d in r["decoded"])
-        for r in misreads) or "- none in this run"
-    bench = ""
-    if a.bench and a.bench.exists():
-        body = a.bench.read_text().split("\n", 1)[1]
-        bench = "## Sim-to-real: synthetic training, real phone photos\n\n" + body
-    else:
-        bench = ("## Sim-to-real\n\nA YOLOv8n detector trained only on BarcodeStress images is tested on real phone "
-                 "photos of product barcodes. The real-photo results will appear here once the test set is "
-                 "captured and labelled; the scripts and capture protocol are in "
-                 f"[bench/]({REPO}/tree/main/bench).")
-
-    md = f"""# BarcodeStress
-
-Synthetic barcode and QR datasets for the conditions where scanning fails: low
-light, glare, motion blur, steep angles and damaged labels. Every label's print
-quality is measured to ISO/IEC 15416 grades A to F, every image is annotated
-(COCO and YOLO) and decoded, and every dataset can be rebuilt byte for byte from
-its seed.
-
-![Sample frames: clean, low light, glare, motion blur, steep tilt](samples.jpg)
-
-## This dataset
-
-{n:,} images from `templates/retail-stress.yaml`, seed 7: EAN-13, Code 128, GS1 QR
-and GS1 Data Matrix labels on CC0 surface photos and generated surfaces.
-
-- Measured print grade equal to the target grade for **{hit} of {n}** labels.
-- Validation: **{status.get('generator_bug', 0)}** generator bugs, **{problems.get('box_drift', 0)}** boxes off the decoded symbol, **{len(v['exact_duplicates']) + len(v['near_duplicates'])}** duplicates, **{len(v['yolo_coco_mismatches'])}** COCO and YOLO disagreements.
-- zxing-cpp read **{read} of {n}** frames.
-
-![Read rate by condition and by print grade](read_rate.png)
-
-| condition | severity 1 | 2 | 3 |
-|---|---|---|---|
-| clean (severity 0) | {pct(k0, n0)} | | |
-{cond_rows}
-
-Read rate by measured print grade, clean and severity 1 captures only:
-
-| A | B | C | D | F |
-|---|---|---|---|---|
-| {grade_cells} |
-
-Each cell is about {per_cell} images, so a rate near 50% is good to about
-{lo:.0%} to {hi:.0%}. Intervals for every cell are in the [validation report](report/index.html).
-
-### Misreads found
-
-A decoder returning a wrong code is worse than returning nothing:
-
-{mis_lines}
-
-{bench}
-
-## Use it
-
-```
-git clone {REPO}
-cd BarcodeStress && uv sync
-uv run barcodestress generate templates/retail-stress.yaml --out data/retail --count 1000
-uv run barcodestress validate data/retail
-uv run barcodestress verify data/retail
-```
-
-Method, limits and the template format are in the [README]({REPO}#readme).
-"""
-    (out / "index.html").write_text(page(md, "BarcodeStress: synthetic barcode datasets under hard conditions", NAV))
+    # report: the dataset's own report, with the PNG chart swapped for the interactive one
+    shutil.copytree(ds / "report", out / "report")
+    (out / "report" / "read_rate.png").unlink(missing_ok=True)
+    md = (ds / "report" / "report.md").read_text().replace("# Quality report: " + ds.name, "# Validation report")
+    body = web.md_to_html(md.replace("![read rate](read_rate.png)", "CHARTS_HERE"))
+    body = body.replace("<p>CHARTS_HERE</p>", charts(v["rows"]))
+    (out / "report" / "index.html").write_text(
+        web.shell("BarcodeStress validation report", body, backdrop="../bg.jpg", nav_html=nav_for("../", "Report")))
+    card = (ds / "DATASET_CARD.md").read_text()
+    (out / "card.html").write_text(
+        web.shell("BarcodeStress dataset card", web.md_to_html(card), backdrop="bg.jpg", nav_html=nav_for("", "Dataset card")))
     (out / ".nojekyll").write_text("")
     print(f"site: {out / 'index.html'}")
 

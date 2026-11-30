@@ -1,18 +1,241 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BarcodeStress: synthetic barcode datasets under hard conditions</title><style>
-:root{--ink:#16181d;--muted:#5d6470;--line:#e3e5e9;--accent:#c2410c;--bg:#fbfbfa}
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BarcodeStress: barcodes in the conditions where scanning fails</title><meta name="description" content="Synthetic barcode datasets under low light, glare, blur and print damage, graded to ISO/IEC 15416 and validated by decoding."><meta name="theme-color" content="#0c0e13"><link rel="icon" href="data:image/svg+xml,%3Csvg%20viewBox%3D%220%200%2022%2022%22%20aria-hidden%3D%22true%22%3E%3Crect%20x%3D%221%22%20y%3D%221%22%20width%3D%2220%22%20height%3D%2220%22%20rx%3D%226%22%20fill%3D%22rgba%28255%2C255%2C255%2C.12%29%22%20stroke%3D%22rgba%28255%2C255%2C255%2C.4%29%22/%3E%3Cg%20fill%3D%22%23fff%22%3E%3Crect%20x%3D%225%22%20y%3D%226%22%20width%3D%221.6%22%20height%3D%2210%22/%3E%3Crect%20x%3D%228%22%20y%3D%226%22%20width%3D%222.6%22%20height%3D%2210%22/%3E%3Crect%20x%3D%2212%22%20y%3D%226%22%20width%3D%221.2%22%20height%3D%2210%22/%3E%3Crect%20x%3D%2214.6%22%20y%3D%226%22%20width%3D%222.4%22%20height%3D%2210%22/%3E%3C/g%3E%3Crect%20x%3D%223%22%20y%3D%2210.6%22%20width%3D%2216%22%20height%3D%220.9%22%20fill%3D%22%23ff6a3d%22/%3E%3C/svg%3E"><style>
+:root{
+  color-scheme:dark;
+  --bg:#0c0e13;
+  --glass:rgba(18,20,27,.36);
+  --glass-strong:rgba(18,21,28,.72);
+  --glass-hi:rgba(255,255,255,.075);
+  --rim:rgba(255,255,255,.14);
+  --text:#f3f4f6;--text-2:rgba(236,239,244,.74);--text-3:rgba(236,239,244,.54);
+  --link:#9ccbff;
+  --r-panel:28px;--r-inner:18px;--r-chip:999px;
+  --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--s6:32px;--s7:48px;--s8:72px;
+  --ease:cubic-bezier(.2,.7,.2,1);
+}
 *{box-sizing:border-box}
-body{font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,sans-serif;color:var(--ink);background:var(--bg);
-max-width:1000px;margin:0 auto;padding:48px 24px 80px}
-h1{font-size:34px;line-height:1.15;margin:0 0 12px;letter-spacing:-.01em}h2{font-size:21px;margin:44px 0 10px}
-h3{font-size:16px;margin:26px 0 8px}p,li{max-width:70ch}a{color:var(--accent)}
-table{border-collapse:collapse;margin:10px 0 18px;font-variant-numeric:tabular-nums;font-size:15px}
-th,td{text-align:left;padding:5px 18px 5px 0;border-bottom:1px solid var(--line)}th{font-weight:600}
-img{max-width:100%;display:block;margin:10px 0;border-radius:4px}
-code{font:13.5px ui-monospace,SFMono-Regular,Menlo,monospace;background:#f0f1f3;padding:1px 5px;border-radius:3px}
-pre{background:#16181d;color:#e8e9ec;padding:14px 16px;border-radius:6px;overflow-x:auto}pre code{background:none;color:inherit;padding:0}
-nav{font-size:14px;color:var(--muted);margin-bottom:28px}nav a{color:var(--muted);margin-right:16px}
-</style></head><body><nav><a href="index.html">BarcodeStress</a><a href="report/index.html">Validation report</a><a href="card.html">Dataset card</a><a href="sample.zip">Sample (48 images)</a><a href="https://github.com/Arsham1ho/BarcodeStress">GitHub</a></nav><h1>BarcodeStress</h1><p>Synthetic barcode and QR datasets for the conditions where scanning fails: low light, glare, motion blur, steep angles and damaged labels. Every label&#x27;s print quality is measured to ISO/IEC 15416 grades A to F, every image is annotated (COCO and YOLO) and decoded, and every dataset can be rebuilt byte for byte from its seed.</p><img src="samples.jpg" alt="Sample frames: clean, low light, glare, motion blur, steep tilt"><h2>This dataset</h2><p>1,000 images from <code>templates/retail-stress.yaml</code>, seed 7: EAN-13, Code 128, GS1 QR and GS1 Data Matrix labels on CC0 surface photos and generated surfaces.</p><ul><li>Measured print grade equal to the target grade for <strong>992 of 1000</strong> labels.</li><li>Validation: <strong>0</strong> generator bugs, <strong>0</strong> boxes off the decoded symbol, <strong>0</strong> duplicates, <strong>0</strong> COCO and YOLO disagreements.</li><li>zxing-cpp read <strong>496 of 1000</strong> frames.</li></ul><img src="read_rate.png" alt="Read rate by condition and by print grade"><table><thead><tr><th>condition</th><th>severity 1</th><th>2</th><th>3</th></tr></thead><tbody><tr><td>clean (severity 0)</td><td>88%</td><td></td><td></td></tr><tr><td>motion blur</td><td>79%</td><td>60%</td><td>0%</td></tr><tr><td>perspective</td><td>79%</td><td>83%</td><td>51%</td></tr><tr><td>glare</td><td>62%</td><td>14%</td><td>0%</td></tr><tr><td>low light</td><td>52%</td><td>43%</td><td>32%</td></tr></tbody></table><p>Read rate by measured print grade, clean and severity 1 captures only:</p><table><thead><tr><th>A</th><th>B</th><th>C</th><th>D</th><th>F</th></tr></thead><tbody><tr><td>85%</td><td>82%</td><td>76%</td><td>67%</td><td>33%</td></tr></tbody></table><p>Each cell is about 76 images, so a rate near 50% is good to about 39% to 61%. Intervals for every cell are in the <a href="report/index.html">validation report</a>.</p><h3>Misreads found</h3><p>A decoder returning a wrong code is worse than returning nothing:</p><ul><li><code>5009969563941</code> (ean13, low light 3) read as <code>0168968563941</code> (EAN-13)</li><li><code>4055197130043</code> (ean13, glare 2) read as <code>0105519000074</code> (UPC-E)</li><li><code>4163937787164</code> (ean13, glare 2) read as <code>0116393000074</code> (UPC-E)</li><li><code>4088760103427</code> (ean13, glare 2) read as <code>0108000008764</code> (UPC-E)</li><li><code>8749752509509</code> (ean13, perspective 3) read as <code>3702752509509</code> (EAN-13)</li></ul><h2>Sim-to-real</h2><p>A YOLOv8n detector trained only on BarcodeStress images is tested on real phone photos of product barcodes. The real-photo results will appear here once the test set is captured and labelled; the scripts and capture protocol are in <a href="https://github.com/Arsham1ho/BarcodeStress/tree/main/bench">bench/</a>.</p><h2>Use it</h2><pre><code>git clone https://github.com/Arsham1ho/BarcodeStress
+html{background:var(--bg)}
+body{margin:0;color:var(--text);font:16px/1.6 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Inter,Roboto,sans-serif;
+  -webkit-font-smoothing:antialiased;min-height:100vh}
+.backdrop{position:fixed;inset:-40px;z-index:-1;background:var(--bg) center/cover no-repeat;transform:translateZ(0);filter:saturate(1.25) brightness(1.05)}
+.backdrop::after{content:"";position:absolute;inset:0;
+  background:radial-gradient(120% 90% at 50% 10%,rgba(12,14,19,0),rgba(12,14,19,.55) 75%),linear-gradient(rgba(12,14,19,.12),rgba(12,14,19,.30))}
+.wrap{max-width:1120px;margin:0 auto;padding:112px 24px 64px}
+a{color:var(--link);text-underline-offset:3px;text-decoration-thickness:1px}
+a:focus-visible,button:focus-visible,[tabindex]:focus-visible{outline:2px solid #fff;outline-offset:3px;border-radius:10px}
+
+/* glass */
+.glass{position:relative;isolation:isolate;border-radius:var(--r-panel);
+  background:linear-gradient(180deg,var(--glass-hi),rgba(255,255,255,.015) 45%),var(--glass);
+  -webkit-backdrop-filter:blur(28px) saturate(180%) brightness(.92);backdrop-filter:blur(28px) saturate(180%) brightness(.92);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.28),inset 0 -1px 0 rgba(255,255,255,.05),0 30px 60px -30px rgba(0,0,0,.65)}
+.glass::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;
+  background:linear-gradient(140deg,rgba(255,255,255,.55),rgba(255,255,255,.10) 30%,rgba(255,255,255,.03) 60%,rgba(255,255,255,.28));
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;
+  mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+.glass::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:-1;
+  background:radial-gradient(80% 60% at 15% 0%,rgba(255,255,255,.10),transparent 60%)}
+.panel{padding:var(--s7);margin-top:var(--s5)}
+[id]{scroll-margin-top:96px}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+@media (prefers-reduced-transparency:reduce){
+  .glass{background:var(--glass-strong);-webkit-backdrop-filter:none;backdrop-filter:none;background-color:#15181f}
+}
+
+/* liquid nav */
+.nav{position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:10;display:flex;align-items:center;gap:var(--s1);
+  padding:6px 6px 6px 18px;border-radius:var(--r-chip);white-space:nowrap;max-width:calc(100vw - 24px)}
+.nav.lens{-webkit-backdrop-filter:url(#liquid) blur(10px) saturate(180%);backdrop-filter:url(#liquid) blur(10px) saturate(180%)}
+.brand{display:flex;align-items:center;gap:10px;color:var(--text);text-decoration:none;font-weight:600;font-size:15px;margin-right:var(--s3)}
+.brand svg{display:block}
+.nav a.l{color:var(--text-2);text-decoration:none;font-size:14px;padding:8px 12px;border-radius:var(--r-chip);transition:background .2s var(--ease),color .2s var(--ease)}
+.nav a.l:hover{color:var(--text);background:rgba(255,255,255,.08)}
+.nav a.l[aria-current]{color:var(--text);background:rgba(255,255,255,.10)}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 20px;border-radius:var(--r-chip);font-weight:600;font-size:15px;
+  text-decoration:none;transition:transform .15s var(--ease),background .2s var(--ease)}
+.btn:active{transform:scale(.97)}
+.btn-primary{color:#0c0e13;background:linear-gradient(180deg,#fff,#e7eaf0);box-shadow:inset 0 -1px 0 rgba(0,0,0,.12),0 8px 24px -10px rgba(255,255,255,.35)}
+.btn-primary:hover{background:#fff}
+.btn-glass{color:var(--text);background:rgba(255,255,255,.08);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),inset 0 0 0 1px rgba(255,255,255,.14)}
+.btn-glass:hover{background:rgba(255,255,255,.14)}
+.nav .btn{height:36px;padding:0 14px;font-size:14px}
+
+/* type */
+h1{font-size:clamp(36px,5.4vw,60px);line-height:1.04;letter-spacing:-.025em;margin:0;font-weight:700;text-wrap:balance}
+h1+p{margin-top:var(--s4)}
+h2{font-size:28px;line-height:1.2;letter-spacing:-.015em;margin:0 0 var(--s4);font-weight:650}
+h3{font-size:18px;line-height:1.3;margin:var(--s6) 0 var(--s3);font-weight:600}
+p{margin:0 0 var(--s4);max-width:68ch;color:var(--text-2)}
+.lead{font-size:19px;line-height:1.55;color:var(--text-2);max-width:60ch;margin-top:var(--s5)}
+.muted{color:var(--text-3);font-size:14px}
+code{font:13.5px/1.5 ui-monospace,"SF Mono",SFMono-Regular,Menlo,monospace;background:rgba(255,255,255,.08);padding:2px 6px;border-radius:6px;color:var(--text)}
+pre{margin:var(--s4) 0;padding:var(--s5);border-radius:var(--r-inner);background:rgba(5,6,9,.55);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);overflow-x:auto}
+pre code{background:none;padding:0;font-size:14px;line-height:1.75;color:#dfe3ea}
+ul{padding-left:20px;margin:0 0 var(--s4)}li{color:var(--text-2);margin:6px 0;max-width:72ch}
+strong{color:var(--text);font-weight:600}
+
+/* tables */
+.tbl{overflow-x:auto;margin:var(--s3) 0 var(--s5)}
+table{border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:15px}
+.cols table{width:100%}
+th,td{text-align:left;padding:10px 20px 10px 0;border-bottom:1px solid rgba(255,255,255,.08);white-space:nowrap}
+th{font-weight:600;color:var(--text-3);font-size:13px}
+td{color:var(--text-2)}
+tbody tr:last-child td{border-bottom:0}
+
+/* hero */
+.hero{padding:var(--s8) var(--s7) var(--s7)}
+.cta{display:flex;flex-wrap:wrap;gap:var(--s3);margin-top:var(--s6)}
+.figures{display:grid;grid-template-columns:repeat(4,1fr);margin-top:var(--s7);border-top:1px solid rgba(255,255,255,.10);padding-top:var(--s5)}
+.figures div{padding-right:var(--s4)}
+.figures b{display:block;font-size:34px;line-height:1.1;letter-spacing:-.02em;font-weight:650;font-variant-numeric:tabular-nums}
+.figures span{display:block;color:var(--text-3);font-size:14px;margin-top:6px;line-height:1.4}
+
+/* gallery */
+.gallery{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--s3);margin-top:var(--s5)}
+.shot{position:relative;margin:0;border-radius:var(--r-inner);overflow:hidden;aspect-ratio:4/3;background:#111}
+.shot img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .5s var(--ease)}
+.shot:hover img{transform:scale(1.04)}
+.shot figcaption{position:absolute;left:10px;bottom:10px;padding:5px 11px;border-radius:var(--r-chip);font-size:12.5px;font-weight:550;
+  color:#fff;background:rgba(20,22,28,.45);-webkit-backdrop-filter:blur(14px) saturate(160%);backdrop-filter:blur(14px) saturate(160%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.3),inset 0 0 0 1px rgba(255,255,255,.12)}
+
+/* results */
+.charts{display:grid;grid-template-columns:3fr 2fr;gap:var(--s6);margin-top:var(--s5)}
+.chart{margin:0}
+.chart figcaption{font-weight:600;font-size:15px;margin-bottom:var(--s2)}
+.chart svg{width:100%;height:auto;display:block;overflow:visible}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin:0 0 var(--s3);padding:0;list-style:none;font-size:13px;color:var(--text-2)}
+.legend li{display:flex;align-items:center;gap:8px;margin:0}
+.legend i{width:14px;height:3px;border-radius:2px;display:inline-block}
+.meter{display:inline-block;vertical-align:middle;width:84px;height:6px;border-radius:3px;background:rgba(255,255,255,.08);margin-left:10px;overflow:hidden}
+.meter i{display:block;height:100%;border-radius:3px;background:rgba(236,239,244,.55)}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:var(--s7)}
+.misreads{list-style:none;padding:0;margin:var(--s3) 0 0}
+.misreads li{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;padding:14px 0;border-bottom:1px solid rgba(255,255,255,.08);max-width:none}
+.misreads li:last-child{border-bottom:0}
+.misreads .k{grid-row:span 2;align-self:center;font-size:12px;color:var(--text-3);padding:4px 10px;border-radius:var(--r-chip);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14);white-space:nowrap}
+.misreads .arrow{color:var(--text-3);margin:0 6px}
+.steps{counter-reset:s;list-style:none;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:var(--s5) var(--s7);margin:var(--s5) 0 0}
+.steps li{counter-increment:s;margin:0;max-width:none;padding-left:44px;position:relative}
+.steps li::before{content:counter(s);position:absolute;left:0;top:0;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;
+  font-size:13px;font-weight:600;color:var(--text);background:rgba(255,255,255,.1);box-shadow:inset 0 1px 0 rgba(255,255,255,.3)}
+.steps b{display:block;color:var(--text);margin-bottom:4px}
+.pending{display:flex;gap:14px;align-items:flex-start;padding:var(--s4) var(--s5);border-radius:var(--r-inner);background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}
+.dot{flex:none;width:8px;height:8px;border-radius:50%;background:#d28e05;margin-top:9px;box-shadow:0 0 0 4px rgba(210,142,5,.2)}
+footer{margin:var(--s7) 0 0;color:var(--text-3);font-size:13px;display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between}
+img.wide{max-width:100%;display:block;border-radius:var(--r-inner);margin:var(--s3) 0 var(--s5)}
+
+/* tooltip */
+.tip{position:fixed;z-index:20;pointer-events:none;padding:8px 12px;border-radius:12px;font-size:13px;line-height:1.4;color:var(--text);
+  background:rgba(18,20,26,.8);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.25),inset 0 0 0 1px rgba(255,255,255,.12),0 12px 30px -10px rgba(0,0,0,.6);
+  opacity:0;transform:translateY(4px);transition:opacity .12s,transform .12s;font-variant-numeric:tabular-nums}
+.tip.on{opacity:1;transform:none}
+[data-tip]{cursor:default}
+[data-tip]:focus{outline:none}
+.hit:hover+.mk,.hit:focus+.mk{r:6}
+
+@media (max-width:860px){
+  .panel,.hero{padding:var(--s6) var(--s5)}
+  .charts,.cols,.steps{grid-template-columns:1fr}
+  .gallery{grid-template-columns:1fr 1fr}
+  .figures{grid-template-columns:1fr 1fr;row-gap:var(--s5)}
+  .nav a.opt{display:none}
+}
+@media (max-width:520px){
+  .wrap{padding-top:96px}
+  .nav{padding-left:14px}.brand span{display:none}
+  h1 br{display:none}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body><svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="liquid" x="0" y="0" width="100%" height="100%">
+<feTurbulence type="fractalNoise" baseFrequency="0.012 0.03" numOctaves="2" seed="7" result="n"/>
+<feGaussianBlur in="n" stdDeviation="2" result="b"/>
+<feDisplacementMap in="SourceGraphic" in2="b" scale="22" xChannelSelector="R" yChannelSelector="G"/></filter></svg><div class="backdrop" style="background-image:url(bg.jpg)"></div><nav class="nav glass" aria-label="Site"><a class="brand" href="index.html"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><rect x="1" y="1" width="20" height="20" rx="6" fill="rgba(255,255,255,.12)" stroke="rgba(255,255,255,.4)"/><g fill="#fff"><rect x="5" y="6" width="1.6" height="10"/><rect x="8" y="6" width="2.6" height="10"/><rect x="12" y="6" width="1.2" height="10"/><rect x="14.6" y="6" width="2.4" height="10"/></g><rect x="3" y="10.6" width="16" height="0.9" fill="#ff6a3d"/></svg><span>BarcodeStress</span></a><a class="l" href="index.html#results">Results</a><a class="l opt" href="index.html#method">Method</a><a class="l" href="report/index.html">Report</a><a class="l opt" href="card.html">Dataset card</a><a class="btn btn-glass" href="https://github.com/Arsham1ho/BarcodeStress">GitHub</a></nav><main class="wrap">
+<header class="glass hero">
+  <h1>Barcodes in the conditions<br>where scanning fails.</h1>
+  <p class="lead">BarcodeStress generates synthetic barcode and QR datasets under low light, glare, motion blur, steep
+  angles and print damage. Every label is graded to ISO/IEC 15416, every image is annotated and decoded, and every
+  dataset rebuilds byte for byte from its seed.</p>
+  <div class="cta"><a class="btn btn-primary" href="https://github.com/Arsham1ho/BarcodeStress">View on GitHub</a>
+  <a class="btn btn-glass" href="sample.zip">Download 48 images</a>
+  <a class="btn btn-glass" href="report/index.html">Validation report</a></div>
+  <div class="figures">
+    <div><b>1,000</b><span>images, seed 7</span></div>
+    <div><b>99.2%</b><span>labels on their target ISO grade</span></div>
+    <div><b>0</b><span>generator bugs or broken annotations</span></div>
+    <div><b>5</b><span>misreads caught by decoding</span></div>
+  </div>
+</header>
+
+<section class="glass panel" aria-labelledby="g">
+  <h2 id="g">Eight frames from the set</h2>
+  <p>Labels on CC0 surface photos and generated cardboard and shelves, each with one capture condition and a measured print grade.</p>
+  <div class="gallery"><figure class="shot"><img src="img/shot_0.jpg" alt="Clean · grade D" loading="lazy" width="640" height="480"><figcaption>Clean · grade D</figcaption></figure><figure class="shot"><img src="img/shot_1.jpg" alt="Low light · 2 · grade C" loading="lazy" width="640" height="480"><figcaption>Low light · 2 · grade C</figcaption></figure><figure class="shot"><img src="img/shot_2.jpg" alt="Glare · 1 · grade F" loading="lazy" width="640" height="480"><figcaption>Glare · 1 · grade F</figcaption></figure><figure class="shot"><img src="img/shot_3.jpg" alt="Motion blur · 2 · grade A" loading="lazy" width="640" height="480"><figcaption>Motion blur · 2 · grade A</figcaption></figure><figure class="shot"><img src="img/shot_4.jpg" alt="Steep tilt · 3 · grade A" loading="lazy" width="640" height="480"><figcaption>Steep tilt · 3 · grade A</figcaption></figure><figure class="shot"><img src="img/shot_5.jpg" alt="Low light · 3 · grade A" loading="lazy" width="640" height="480"><figcaption>Low light · 3 · grade A</figcaption></figure><figure class="shot"><img src="img/shot_6.jpg" alt="Glare · 2 · grade B" loading="lazy" width="640" height="480"><figcaption>Glare · 2 · grade B</figcaption></figure><figure class="shot"><img src="img/shot_7.jpg" alt="Steep tilt · 2 · grade B" loading="lazy" width="640" height="480"><figcaption>Steep tilt · 2 · grade B</figcaption></figure></div>
+</section>
+
+<section class="glass panel" id="results" aria-labelledby="r">
+  <h2 id="r">What still reads</h2>
+  <p>zxing-cpp decoded 496 of 1,000 frames. The print grade measured on the flat label predicts what a decoder reads in the photo.</p>
+  <div class="charts"><figure class="chart"><figcaption>Read rate by capture condition</figcaption><ul class="legend"><li><i style="background:#338ced"></i>motion blur</li><li><i style="background:#e76624"></i>perspective</li><li><i style="background:#00a888"></i>glare</li><li><i style="background:#d28e05"></i>low light</li></ul><svg viewBox="0 0 620 300" role="img" aria-label="Read rate by capture condition and severity" font-size="12" fill="rgba(236,239,244,.6)" font-family="inherit"><line x1="44" x2="502" y1="260.0" y2="260.0" stroke="rgba(255,255,255,0.16)"/><text x="34" y="264.0" text-anchor="end">0%</text><line x1="44" x2="502" y1="198.5" y2="198.5" stroke="rgba(255,255,255,0.07)"/><text x="34" y="202.5" text-anchor="end">25%</text><line x1="44" x2="502" y1="137.0" y2="137.0" stroke="rgba(255,255,255,0.07)"/><text x="34" y="141.0" text-anchor="end">50%</text><line x1="44" x2="502" y1="75.5" y2="75.5" stroke="rgba(255,255,255,0.07)"/><text x="34" y="79.5" text-anchor="end">75%</text><line x1="44" x2="502" y1="14.0" y2="14.0" stroke="rgba(255,255,255,0.07)"/><text x="34" y="18.0" text-anchor="end">100%</text><text x="44.0" y="282" text-anchor="middle">clean</text><text x="196.7" y="282" text-anchor="middle">1</text><text x="349.3" y="282" text-anchor="middle">2</text><text x="502.0" y="282" text-anchor="middle">3</text><text x="273.0" y="298" text-anchor="middle">severity</text><path d="M44.0,42.8 L196.7,65.1 L349.3,113.0 L502.0,260.0" fill="none" stroke="#338ced" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><path d="M44.0,42.8 L196.7,65.1 L349.3,55.5 L502.0,133.8" fill="none" stroke="#e76624" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><path d="M44.0,42.8 L196.7,106.6 L349.3,224.9 L502.0,260.0" fill="none" stroke="#00a888" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><path d="M44.0,42.8 L196.7,132.2 L349.3,154.6 L502.0,180.1" fill="none" stroke="#d28e05" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><circle class="hit" cx="196.7" cy="65.1" r="14" fill="transparent" tabindex="0" data-tip="&lt;b&gt;motion blur&lt;/b&gt;, severity 1&lt;br&gt;79% read (61 of 77)"/><circle class="mk" cx="196.7" cy="65.1" r="4.5" fill="#338ced" stroke="#16181e" stroke-width="2" pointer-events="none"/><circle class="hit" cx="349.3" cy="113.0" r="14" fill="transparent" tabindex="0" data-tip="&lt;b&gt;motion blur&lt;/b&gt;, severity 2&lt;br&gt;60% read (46 of 77)"/><circle class="mk" cx="349.3" cy="113.0" r="4.5" fill="#338ced" stroke="#16181e" stroke-width="2" pointer-events="none"/><circle class="hit" cx="502.0" cy="260.0" r="14" fill="transparent" tabindex="0" data-tip="&lt;b&gt;motion blur&lt;/b&gt;, severity 3&lt;br&gt;0% read (0 of 77)"/><circle class="mk" cx="502.0" cy="260.0" r="4.5" fill="#338ced" stroke="#16181e" stroke-width="2" pointer-events="none"/><circle class="hit" cx="196.7" cy="65.1" r="14" fill="transparent" tabindex="0" data-tip="&lt;b&gt;perspective&lt;/b&gt;, severity 1&lt;br&gt;79% read (61 of 77)"/><circle class="mk" cx="196.7" cy="65.1" r="4.5" fill="#e76624" stroke="#16181e" stroke-width="2" pointer-events="none"/><circle class="hit" cx="349.3" cy="55.5" r="14" fill="transparent" tabindex="0" data-tip="&lt;b&gt;perspective&lt;/b&gt;, severity 2&lt;br&gt;83% read (64 of 77)"/><circle class="mk" cx="349.3" cy="55.5" r="4.5" fill="#e76624" stroke="#16181e" stroke-width="2" pointer-events="none"/><circle class="hit" cx="502.0" cy="133.8" r="14" fill="transparent" tabindex="0" data-tip="&lt;b&gt;perspective&lt;/b&gt;, severity 3&lt;br&gt;51% read (39 of 76)"/><circle class="mk" cx="502.0" cy="133.8" r="4.5" fill="#e76624" stroke="#16181e" stroke-width="2" pointer-events="none"/><circle class="hit" cx="196.7" cy="106.6" r="14" fill="transparent" tabindex="0" data-tip="&lt;b&gt;glare&lt;/b&gt;, severity 1&lt;br&gt;62% read (48 of 77)"/><circle class="mk" cx="196.7" cy="106.6" r="4.5" fill="#00a888" stroke="#16181e" stroke-width="2" pointer-events="none"/><circle class="hit" cx="349.3" cy="224.9" r="14" fill="transparent" tabindex="0" data-tip="&lt;b&gt;glare&lt;/b&gt;, severity 2&lt;br&gt;14% read (11 of 77)"/><circle class="mk" cx="349.3" cy="224.9" r="4.5" fill="#00a888" stroke="#16181e" stroke-width="2" pointer-events="none"/><circle class="hit" cx="502.0" cy="260.0" r="14" fill="transparent" tabindex="0" data-tip="&lt;b&gt;glare&lt;/b&gt;, severity 3&lt;br&gt;0% read (0 of 77)"/><circle class="mk" cx="502.0" cy="260.0" r="4.5" fill="#00a888" stroke="#16181e" stroke-width="2" pointer-events="none"/><circle class="hit" cx="196.7" cy="132.2" r="14" fill="transparent" tabindex="0" data-tip="&lt;b&gt;low light&lt;/b&gt;, severity 1&lt;br&gt;52% read (40 of 77)"/><circle class="mk" cx="196.7" cy="132.2" r="4.5" fill="#d28e05" stroke="#16181e" stroke-width="2" pointer-events="none"/><circle class="hit" cx="349.3" cy="154.6" r="14" fill="transparent" tabindex="0" data-tip="&lt;b&gt;low light&lt;/b&gt;, severity 2&lt;br&gt;43% read (33 of 77)"/><circle class="mk" cx="349.3" cy="154.6" r="4.5" fill="#d28e05" stroke="#16181e" stroke-width="2" pointer-events="none"/><circle class="hit" cx="502.0" cy="180.1" r="14" fill="transparent" tabindex="0" data-tip="&lt;b&gt;low light&lt;/b&gt;, severity 3&lt;br&gt;32% read (25 of 77)"/><circle class="mk" cx="502.0" cy="180.1" r="4.5" fill="#d28e05" stroke="#16181e" stroke-width="2" pointer-events="none"/><circle class="hit" cx="44.0" cy="42.8" r="14" fill="transparent" tabindex="0" data-tip="&lt;b&gt;clean&lt;/b&gt;&lt;br&gt;88% read (68 of 77)"/><circle class="mk" cx="44.0" cy="42.8" r="5" fill="#f3f4f6" stroke="#16181e" stroke-width="2" pointer-events="none"/><text x="514.0" y="137.8" fill="#e9ebef" font-weight="550">perspective</text><text x="514.0" y="184.1" fill="#e9ebef" font-weight="550">low light</text><text x="514.0" y="264.0" fill="#e9ebef" font-weight="550">glare</text><text x="514.0" y="280.0" fill="#e9ebef" font-weight="550">motion blur</text></svg></figure><figure class="chart"><figcaption>Read rate by print grade, clean and mild captures</figcaption><svg viewBox="0 0 380 300" role="img" aria-label="Read rate by print grade, clean and mild captures" font-size="12" fill="rgba(236,239,244,.6)" font-family="inherit"><line x1="44" x2="372" y1="260.0" y2="260.0" stroke="rgba(255,255,255,0.16)"/><text x="34" y="264.0" text-anchor="end">0%</text><line x1="44" x2="372" y1="198.5" y2="198.5" stroke="rgba(255,255,255,0.07)"/><text x="34" y="202.5" text-anchor="end">25%</text><line x1="44" x2="372" y1="137.0" y2="137.0" stroke="rgba(255,255,255,0.07)"/><text x="34" y="141.0" text-anchor="end">50%</text><line x1="44" x2="372" y1="75.5" y2="75.5" stroke="rgba(255,255,255,0.07)"/><text x="34" y="79.5" text-anchor="end">75%</text><line x1="44" x2="372" y1="14.0" y2="14.0" stroke="rgba(255,255,255,0.07)"/><text x="34" y="18.0" text-anchor="end">100%</text><g tabindex="0" data-tip="&lt;b&gt;Grade A&lt;/b&gt;&lt;br&gt;85% read (105 of 124)&lt;br&gt;95% CI 77% to 90%"><rect x="44.0" y="14" width="65.6" height="246" fill="transparent"/><path d="M58.4,260.0 V55.7 Q58.4,51.7 62.4,51.7 H91.2 Q95.2,51.7 95.2,55.7 V260.0 Z" fill="#338ced"/><path d="M76.8,38.7 V69.8 M71.8,38.7 h10 M71.8,69.8 h10" stroke="rgba(236,239,244,.7)" stroke-width="1.4" fill="none"/></g><text x="76.8" y="282" text-anchor="middle" fill="#e9ebef" font-weight="550">A</text><g tabindex="0" data-tip="&lt;b&gt;Grade B&lt;/b&gt;&lt;br&gt;82% read (54 of 66)&lt;br&gt;95% CI 71% to 89%"><rect x="109.6" y="14" width="65.6" height="246" fill="transparent"/><path d="M124.0,260.0 V62.7 Q124.0,58.7 128.0,58.7 H156.8 Q160.8,58.7 160.8,62.7 V260.0 Z" fill="#338ced"/><path d="M142.4,40.4 V85.7 M137.4,40.4 h10 M137.4,85.7 h10" stroke="rgba(236,239,244,.7)" stroke-width="1.4" fill="none"/></g><text x="142.4" y="282" text-anchor="middle" fill="#e9ebef" font-weight="550">B</text><g tabindex="0" data-tip="&lt;b&gt;Grade C&lt;/b&gt;&lt;br&gt;76% read (50 of 66)&lt;br&gt;95% CI 64% to 84%"><rect x="175.2" y="14" width="65.6" height="246" fill="transparent"/><path d="M189.6,260.0 V77.6 Q189.6,73.6 193.6,73.6 H222.4 Q226.4,73.6 226.4,77.6 V260.0 Z" fill="#338ced"/><path d="M208.0,52.2 V102.1 M203.0,52.2 h10 M203.0,102.1 h10" stroke="rgba(236,239,244,.7)" stroke-width="1.4" fill="none"/></g><text x="208.0" y="282" text-anchor="middle" fill="#e9ebef" font-weight="550">C</text><g tabindex="0" data-tip="&lt;b&gt;Grade D&lt;/b&gt;&lt;br&gt;67% read (52 of 78)&lt;br&gt;95% CI 56% to 76%"><rect x="240.8" y="14" width="65.6" height="246" fill="transparent"/><path d="M255.2,260.0 V100.0 Q255.2,96.0 259.2,96.0 H288.0 Q292.0,96.0 292.0,100.0 V260.0 Z" fill="#338ced"/><path d="M273.6,72.7 V123.1 M268.6,72.7 h10 M268.6,123.1 h10" stroke="rgba(236,239,244,.7)" stroke-width="1.4" fill="none"/></g><text x="273.6" y="282" text-anchor="middle" fill="#e9ebef" font-weight="550">D</text><g tabindex="0" data-tip="&lt;b&gt;Grade F&lt;/b&gt;&lt;br&gt;33% read (17 of 51)&lt;br&gt;95% CI 22% to 47%"><rect x="306.4" y="14" width="65.6" height="246" fill="transparent"/><path d="M320.8,260.0 V182.0 Q320.8,178.0 324.8,178.0 H353.6 Q357.6,178.0 357.6,182.0 V260.0 Z" fill="#338ced"/><path d="M339.2,144.3 V206.0 M334.2,144.3 h10 M334.2,206.0 h10" stroke="rgba(236,239,244,.7)" stroke-width="1.4" fill="none"/></g><text x="339.2" y="282" text-anchor="middle" fill="#e9ebef" font-weight="550">F</text><text x="212.0" y="298" text-anchor="middle">ISO print grade, measured</text></svg></figure></div>
+  <div class="cols">
+    <div><h3>By condition and severity</h3><div class="tbl"><table><thead><tr><th>Condition</th><th>Severity 1</th><th>2</th><th>3</th></tr></thead><tbody><tr><td>Clean</td><td>88%<span class="meter" aria-hidden="true"><i style="width:88%"></i></span></td><td></td><td></td></tr><tr><td>Motion blur</td><td>79%<span class="meter" aria-hidden="true"><i style="width:79%"></i></span></td><td>60%<span class="meter" aria-hidden="true"><i style="width:60%"></i></span></td><td>0%<span class="meter" aria-hidden="true"><i style="width:0%"></i></span></td></tr><tr><td>Steep tilt</td><td>79%<span class="meter" aria-hidden="true"><i style="width:79%"></i></span></td><td>83%<span class="meter" aria-hidden="true"><i style="width:83%"></i></span></td><td>51%<span class="meter" aria-hidden="true"><i style="width:51%"></i></span></td></tr><tr><td>Glare</td><td>62%<span class="meter" aria-hidden="true"><i style="width:62%"></i></span></td><td>14%<span class="meter" aria-hidden="true"><i style="width:14%"></i></span></td><td>0%<span class="meter" aria-hidden="true"><i style="width:0%"></i></span></td></tr><tr><td>Low light</td><td>52%<span class="meter" aria-hidden="true"><i style="width:52%"></i></span></td><td>43%<span class="meter" aria-hidden="true"><i style="width:43%"></i></span></td><td>32%<span class="meter" aria-hidden="true"><i style="width:32%"></i></span></td></tr></tbody></table></div>
+    <p class="muted">About 76 images per cell, so a rate near 50% is good to 39% to 61%. Every interval is in the <a href="report/index.html">report</a>.</p></div>
+    <div><h3>Data checks</h3><div class="tbl"><table><tbody>
+      <tr><td>Generator bugs</td><td>0</td></tr>
+      <tr><td>Boxes off the decoded symbol</td><td>0</td></tr>
+      <tr><td>Duplicate images</td><td>0</td></tr>
+      <tr><td>COCO and YOLO disagreements</td><td>0</td></tr>
+      <tr><td>Symbols washed out by glare</td><td>56</td></tr>
+    </tbody></table></div>
+    <p class="muted">Washed-out symbols are annotated but invisible; training leaves them out.</p></div>
+  </div>
+</section>
+
+<section class="glass panel" aria-labelledby="m">
+  <h2 id="m">Misreads found</h2>
+  <p>A decoder returning a wrong code is worse than returning nothing. Every one here passed its symbology's check digit.</p>
+  <ul class="misreads"><li><span class="k">Low light 3</span><span><code>5009969563941</code><span class="arrow">read as</span><code>0168968563941</code></span><span class="muted">A different EAN-13 that still passes its check digit</span></li><li><span class="k">Glare 2</span><span><code>4055197130043</code><span class="arrow">read as</span><code>0105519000074</code></span><span class="muted">A shorter UPC-E read out of part of the bars</span></li><li><span class="k">Glare 2</span><span><code>4163937787164</code><span class="arrow">read as</span><code>0116393000074</code></span><span class="muted">A shorter UPC-E read out of part of the bars</span></li><li><span class="k">Glare 2</span><span><code>4088760103427</code><span class="arrow">read as</span><code>0108000008764</code></span><span class="muted">A shorter UPC-E read out of part of the bars</span></li><li><span class="k">Steep tilt 3</span><span><code>8749752509509</code><span class="arrow">read as</span><code>3702752509509</code></span><span class="muted">A different EAN-13 that still passes its check digit</span></li></ul>
+</section>
+
+<section class="glass panel" id="method" aria-labelledby="h">
+  <h2 id="h">How an image is made</h2>
+  <ol class="steps">
+    <li><b>Symbol</b>EAN-13, Code 128, GS1 QR or Data Matrix from the zxing-cpp encoder, one pixel per module, with GS1 and ISO quiet zones.</li>
+    <li><b>Damage to a measured grade</b>Fading, ink spread, voids, specks, scratches, smudges, crumples, tears, increased until an ISO/IEC 15416 grader measures the target grade.</li>
+    <li><b>Scene</b>The label in 3D on a surface photo, with shadow and uneven light. The symbol's corners go through the same homography, so the box is exact.</li>
+    <li><b>Capture</b>Sensor noise in low light, a specular hotspot, blur across the bars or a steep tilt, at three severities, then JPEG.</li>
+  </ol>
+</section>
+
+<section class="glass panel" aria-labelledby="s">
+  <h2 id="s">Synthetic training, real photos</h2>
+  <div class="pending"><span class="dot" aria-hidden="true"></span><div><strong>Real-photo test in progress.</strong><p>A YOLOv8n detector is trained on 3,000 BarcodeStress images (washed-out symbols left out) and will be tested on 150 phone photos of product barcodes, per condition. The results replace this note when they are in. Scripts and the capture protocol: <a href="https://github.com/Arsham1ho/BarcodeStress/tree/main/bench">bench/</a>.</p></div></div>
+</section>
+
+<section class="glass panel" aria-labelledby="u">
+  <h2 id="u">Use it</h2>
+  <pre><code>git clone https://github.com/Arsham1ho/BarcodeStress
 cd BarcodeStress &amp;&amp; uv sync
 uv run barcodestress generate templates/retail-stress.yaml --out data/retail --count 1000
-uv run barcodestress validate data/retail
-uv run barcodestress verify data/retail</code></pre><p>Method, limits and the template format are in the <a href="https://github.com/Arsham1ho/BarcodeStress#readme">README</a>.</p></body></html>
+uv run barcodestress validate data/retail   # decode every image, write the report
+uv run barcodestress verify data/retail     # rebuild from the seed, compare every hash</code></pre>
+  <p class="muted">Method, limits and the template format are in the <a href="https://github.com/Arsham1ho/BarcodeStress#readme">README</a>. <a href="card.html">Dataset card</a> for this set.</p>
+</section>
+
+<footer><span>MIT licence. Background photos CC0 from <a href="https://polyhaven.com">Poly Haven</a>.</span>
+<span>Seyedarsham Hosseini</span></footer>
+</main><script>
+(()=>{const n=document.querySelector('.nav');
+ if(n&&navigator.userAgentData&&!matchMedia('(prefers-reduced-transparency: reduce)').matches)n.classList.add('lens');
+ const t=document.createElement('div');t.className='tip';t.setAttribute('role','status');document.body.appendChild(t);
+ const show=(e,el)=>{t.innerHTML=el.dataset.tip;t.classList.add('on');const r=el.getBoundingClientRect();
+  const x=e&&e.clientX?e.clientX:r.left+r.width/2, y=e&&e.clientY?e.clientY:r.top;
+  const w=t.offsetWidth;t.style.left=Math.min(innerWidth-w-8,Math.max(8,x-w/2))+'px';t.style.top=(y-t.offsetHeight-14)+'px'};
+ document.querySelectorAll('[data-tip]').forEach(el=>{
+  el.addEventListener('pointermove',e=>show(e,el));el.addEventListener('focus',()=>show(null,el));
+  ['pointerleave','blur'].forEach(v=>el.addEventListener(v,()=>t.classList.remove('on')))})})();
+</script></body></html>

@@ -120,9 +120,9 @@ What the validation found:
   symbol out of part of the bars. One EAN-13 at a 60 degree tilt decoded as a
   different EAN-13 that still passed its check digit. A single check digit does
   not stop a short-scan or substitution misread.
-- 41 suspects: not read with grade A to C in a clean or mild capture. Most are
-  small 2D symbols near 2 px per module and scratched Code 128 labels; they are
-  in `report/suspects.csv` with a sample grid.
+- 41 suspects: not read with grade A to C in a clean or mild capture. Most are in
+  mild low light (20) and mild glare (11); 25 are 2D symbols and 18 have under
+  2.5 px per module. They are in `report/suspects.csv` with a sample grid.
 - Glare is the hardest condition at severity 2 and up; a decoder recovers well
   from a 45 degree tilt but not from 60.
 

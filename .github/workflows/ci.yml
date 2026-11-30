@@ -1,0 +1,25 @@
+name: ci
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync
+      - name: Unit tests
+        run: uv run pytest -q
+      - name: Generate a small seed set
+        run: uv run barcodestress generate templates/retail-stress.yaml --out ci-set --count 60 --workers 2
+      - name: Validate it (fails on generator bugs, bad annotations, duplicates)
+        run: uv run barcodestress validate ci-set --workers 2
+      - name: Rebuild it and compare every file hash
+        run: uv run barcodestress verify ci-set --workers 2
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ci-set-report
+          path: |
+            ci-set/report
+            ci-set/DATASET_CARD.md
+            ci-set/validation.json

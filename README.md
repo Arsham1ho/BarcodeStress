@@ -250,7 +250,15 @@ hashes, and uploads the report. Pushing `site/` deploys the page.
   axial non-uniformity (2D).
 - Glare and blur are image-space models, not rendered optics.
 
+## Related
+
+[LabelLens](https://github.com/Arsham1ho/LabelLens) audits detection datasets for
+wrong labels. Its benchmark injects errors into a BarcodeStress dataset, and its
+detector check uses the YOLOv8n trained here.
+
 ## Licence
 
 MIT. Background photos in `backgrounds/polyhaven` are CC0 from Poly Haven; see
-`backgrounds/polyhaven/SOURCES.csv`.
+`backgrounds/polyhaven/SOURCES.csv`. The real test photos in
+`bench/real/artelab-150` are from the ArTe-Lab 1D barcode collection, CC BY 3.0;
+see its `SOURCES.md`.

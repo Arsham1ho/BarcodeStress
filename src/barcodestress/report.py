@@ -9,6 +9,7 @@ from pathlib import Path
 
 import cv2
 import matplotlib
+import matplotlib.ticker
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
@@ -55,48 +56,69 @@ def _md_table(rows: list[dict], label: list[str]) -> str:
     return head + "\n" + "\n".join(lines)
 
 
-def _chart(by_cell: list[dict], by_grade: list[dict], out: Path) -> None:
-    fig, axes = plt.subplots(1, 2, figsize=(10, 3.6), gridspec_kw={"width_ratios": [3, 2]})
+THEMES = {
+    # categorical slots 1-4 of the validated reference palette, per surface
+    "light": {"bg": "#ffffff", "ink": "#191919", "muted": "#666666", "grid": "#e8e8ea",
+              "series": {"motion_blur": "#257de0", "perspective": "#f47230", "glare": "#00b894", "low_light": "#f2a600"},
+              "bar": "#257de0"},
+    "dark": {"bg": "#0d1117", "ink": "#e6edf3", "muted": "#9198a1", "grid": "#262c36",
+             "series": {"motion_blur": "#338ced", "perspective": "#e76624", "glare": "#00a888", "low_light": "#d28e05"},
+             "bar": "#338ced"},
+}
+
+
+def _chart(by_cell: list[dict], by_grade: list[dict], out: Path, theme: str = "light", transparent: bool = False) -> None:
+    t = THEMES[theme]
+    pct = matplotlib.ticker.PercentFormatter(1.0, decimals=0)
+    fig, axes = plt.subplots(1, 2, figsize=(11, 4), gridspec_kw={"width_ratios": [3, 2]}, facecolor=t["bg"])
     ax = axes[0]
     clean = next((r for r in by_cell if r["key"][0] == "clean"), None)
     ends: list[list] = []
-    for cond in CONDITIONS[1:]:
+    for cond in ("motion_blur", "perspective", "glare", "low_light"):
         pts = [r for r in by_cell if r["key"][0] == cond]
         if not pts:
             continue
-        xs = [0] + [r["key"][1] for r in pts] if clean else [r["key"][1] for r in pts]
+        xs = ([0] if clean else []) + [r["key"][1] for r in pts]
         ys = ([clean["rate"]] if clean else []) + [r["rate"] for r in pts]
-        ax.plot(xs, ys, marker="o", lw=1.8, ms=4)
+        c = t["series"][cond]
+        ax.plot(xs, ys, color=c, lw=2.2, marker="o", ms=5.5, mec=t["bg"], mew=1.5, label=cond.replace("_", " "), zorder=3)
         ends.append([ys[-1], xs[-1], cond.replace("_", " ")])
+    if clean:
+        ax.plot([0], [clean["rate"]], "o", color=t["ink"], ms=6, mec=t["bg"], mew=1.5, zorder=4)
     # direct labels at the line ends, pushed apart so they never overlap
     ends.sort()
     for i in range(1, len(ends)):
-        ends[i][0] = max(ends[i][0], ends[i - 1][0] + 0.07)
+        ends[i][0] = max(ends[i][0], ends[i - 1][0] + 0.075)
     for y, x, name in ends:
-        ax.annotate(name, (x, y), xytext=(8, 0), textcoords="offset points", va="center", fontsize=8, color=INK)
-    ax.set_xticks([0, 1, 2, 3])
-    ax.set_xlabel("severity (0 = clean)")
-    ax.set_ylabel("read rate")
-    ax.set_ylim(-0.02, 1.02)
-    ax.set_xlim(-0.2, 3.9)
-    ax.set_title("Read rate by capture condition", loc="left", fontsize=10)
+        ax.annotate(name, (x, y), xytext=(9, 0), textcoords="offset points", va="center", fontsize=9, color=t["ink"])
+    ax.set_xticks([0, 1, 2, 3], ["clean", "1", "2", "3"])
+    ax.set_xlabel("severity", color=t["muted"])
+    ax.set_ylim(-0.03, 1.03)
+    ax.set_xlim(-0.2, 3.85)
+    ax.legend(loc="upper center", bbox_to_anchor=(0.45, 1.13), ncol=4, frameon=False, fontsize=9, labelcolor=t["ink"],
+              handlelength=1.2, columnspacing=1.4)
+    ax.set_title("Read rate by capture condition", loc="left", fontsize=11, color=t["ink"], pad=26, fontweight="semibold")
 
     ax = axes[1]
     xs = np.arange(len(by_grade))
-    ax.bar(xs, [r["rate"] for r in by_grade], color=MUTED, width=0.6)
+    ax.bar(xs, [r["rate"] for r in by_grade], color=t["bar"], width=0.58, zorder=2)
     ax.errorbar(xs, [r["rate"] for r in by_grade],
                 yerr=[[r["rate"] - r["lo"] for r in by_grade], [r["hi"] - r["rate"] for r in by_grade]],
-                fmt="none", ecolor=INK, elinewidth=1, capsize=3)
-    ax.set_xticks(xs, [r["key"] for r in by_grade])
-    ax.set_xlabel("ISO print grade (measured)")
-    ax.set_ylim(0, 1.02)
-    ax.set_title("Read rate by print grade", loc="left", fontsize=10)
+                fmt="none", ecolor=t["ink"], elinewidth=1.1, capsize=3.5, zorder=3)
+    ax.set_xticks(xs, [f"{r['key']}\nn={r['n']}" for r in by_grade])
+    ax.set_xlabel("ISO print grade, measured", color=t["muted"])
+    ax.set_ylim(0, 1.03)
+    ax.set_title("Read rate by print grade", loc="left", fontsize=11, color=t["ink"], pad=26, fontweight="semibold")
     for a in axes:
-        a.spines[["top", "right"]].set_visible(False)
-        a.grid(axis="y", color="#e5e5ea", lw=0.8)
+        a.set_facecolor(t["bg"])
+        a.yaxis.set_major_formatter(pct)
+        a.spines[["top", "right", "left"]].set_visible(False)
+        a.spines["bottom"].set_color(t["grid"])
+        a.tick_params(colors=t["muted"], labelsize=9, length=0)
+        a.grid(axis="y", color=t["grid"], lw=0.8)
         a.set_axisbelow(True)
     fig.tight_layout()
-    fig.savefig(out, dpi=150)
+    fig.savefig(out, dpi=160, transparent=transparent, facecolor="none" if transparent else t["bg"])
     plt.close(fig)
 
 

@@ -1,111 +1,114 @@
 # BarcodeStress
 
-Synthetic barcode and QR datasets for the conditions where scanning fails: low
-light, glare, motion blur, steep angles and damaged labels. Every image is
-annotated automatically, every label's print quality is measured to ISO/IEC
-15416 grades A to F, every image is decoded to report what still reads, and any
-dataset can be rebuilt byte for byte from its seed.
+**Synthetic barcode and QR datasets for the conditions where scanning fails.**
+Low light, glare, motion blur, steep angles and damaged print, with every label
+graded to ISO/IEC 15416, every image annotated and decoded, and every dataset
+rebuilt byte for byte from its seed.
 
-![samples](docs/samples.jpg)
+[![ci](https://github.com/Arsham1ho/BarcodeStress/actions/workflows/ci.yml/badge.svg)](https://github.com/Arsham1ho/BarcodeStress/actions/workflows/ci.yml)
+[![pages](https://github.com/Arsham1ho/BarcodeStress/actions/workflows/pages.yml/badge.svg)](https://arsham1ho.github.io/BarcodeStress/)
+![python](https://img.shields.io/badge/python-3.12-3776ab)
+[![licence](https://img.shields.io/badge/licence-MIT-informational)](LICENSE)
+
+**[Live results, interactive charts and a 48-image sample →](https://arsham1ho.github.io/BarcodeStress/)**
+
+![Eight frames from the dataset: clean, low light, glare, motion blur and steep tilt on wood, fabric and generated surfaces](docs/samples.jpg)
+
+## Contents
+
+- [Quick start](#quick-start)
+- [One label, every condition](#one-label-every-condition)
+- [How an image is made](#how-an-image-is-made)
+- [Print grade: ISO/IEC 15416](#print-grade-isoiec-15416)
+- [Results](#results-retail-stress-1000-images-seed-7)
+- [Validation](#validation)
+- [Sim-to-real benchmark](#sim-to-real-benchmark)
+- [Templates](#templates) · [CLI](#cli) · [Project layout](#project-layout) · [Limits](#limits)
 
 ## Quick start
 
-```
+```bash
+git clone https://github.com/Arsham1ho/BarcodeStress && cd BarcodeStress
 uv sync
 uv run barcodestress generate templates/retail-stress.yaml --out data/retail --count 1000
-uv run barcodestress validate data/retail      # decode every image, write report/index.html
-uv run barcodestress verify data/retail        # rebuild from the seed, compare SHA-256 of every file
+uv run barcodestress validate data/retail   # decode every image, write report/index.html
+uv run barcodestress verify data/retail     # rebuild from the seed, compare SHA-256 of every file
 ```
 
 A dataset folder holds:
 
-```
-images/000000.jpg ...      960x720 JPEG frames
-annotations/coco.json      bbox + polygon + payload, and per-image attributes
-labels/000000.txt ...      YOLO boxes, data.yaml
-template.yaml              the exact template, seed and count used
-manifest.json              SHA-256 of every file
-DATASET_CARD.md            contents, versions, grade distribution, how to rebuild
-validation.json, report/   after `validate`
-```
+| path | what |
+|---|---|
+| `images/000000.jpg` ... | 960x720 JPEG frames |
+| `annotations/coco.json` | bbox, polygon and payload, plus per-image attributes |
+| `labels/*.txt`, `data.yaml` | YOLO boxes, ready for ultralytics |
+| `template.yaml` | the exact template, seed and count used |
+| `manifest.json` | SHA-256 of every file |
+| `DATASET_CARD.md` | contents, versions, grade distribution, how to rebuild |
+| `validation.json`, `report/` | written by `validate` |
+
+## One label, every condition
+
+The same EAN-13, pose and surface, with only the capture changed. Each dot is a
+real zxing-cpp decode of that frame: green read, red not read.
+
+![The same label clean, in low light, under glare, with motion blur and at a steep tilt](docs/explorer.jpg)
+
+| condition | severity 1 | 2 | 3 |
+|---|---|---|---|
+| low_light | 40% exposure | 20% | 9% |
+| glare (hotspot radius, peak gain) | 15% of symbol, 0.6 | 30%, 1.2 | 50%, 2.5 |
+| motion_blur, across the bars | 0.6 modules | 1.2 | 2 |
+| perspective (tilt) | 25 degrees | 45 | 60 |
+
+Low light is simulated on the sensor: Poisson shot noise, read noise, then auto
+gain that amplifies both. Conditions are assigned in turn, so every condition and
+severity gets the same number of images.
 
 ## How an image is made
 
-1. **Symbol.** EAN-13 (valid GS1 check digit), Code 128, QR (GS1 Digital Link
-   URI) or Data Matrix, drawn from the zxing-cpp encoder at one pixel per module
-   and scaled up, so the module grid is exact. Quiet zones follow GS1 (EAN-13 11X
-   left and 7X right, Code 128 10X) and ISO/IEC 18004 / 16022 (QR 4X, Data Matrix 1X).
-2. **Print damage to a target grade.** The template sets a mix of grades
-   (`print_grades: {A: 0.3, ... F: 0.15}`). Each label draws a damage recipe:
-   faded print, ink spread, voids, specks, scratches, smudges, crumpling, a torn
-   edge. The generator then searches the recipe's severity until the **measured**
-   grade equals the target (see below). Labels that never reach it keep both values.
-3. **Scene.** The label is placed in 3D (roll, tilt about a random axis, a
-   60 degree field of view) on a background: 33 CC0 surface photos from Poly
-   Haven (wood, fabric, leather, metal, concrete, tiles; `scripts/fetch_backgrounds.py`)
-   and, for 30% of images, generated cardboard, shelf, plastic and fabric, with a contact shadow,
-   uneven light and vignetting. The symbol's four corners go through the same
-   homography, so the annotation is exact.
-4. **Capture condition**, one per image, severity 1 to 3:
+![Pipeline: symbol, damage, scene, capture, annotate](docs/pipeline.jpg)
 
-   | condition | 1 | 2 | 3 |
-   |---|---|---|---|
-   | low_light | 40% exposure | 20% | 9% |
-   | glare (hotspot radius, peak gain) | 15% of symbol, 0.6 | 30%, 1.2 | 50%, 2.5 |
-   | motion_blur (across the bars) | 0.6 modules | 1.2 | 2 |
-   | perspective (tilt) | 25 degrees | 45 | 60 |
-
-   Low light is simulated on the sensor: Poisson shot noise, read noise, then
-   auto gain that amplifies both. Conditions are assigned in turn, so every
-   condition and severity gets the same number of images.
-5. **Camera output.** Gamma, ISO colour noise in low light (albumentations), JPEG
-   at quality 80 to 95.
+1. **Symbol.** EAN-13 (valid GS1 check digit), Code 128, QR (GS1 Digital Link URI)
+   or Data Matrix, drawn from the zxing-cpp encoder at one pixel per module, so the
+   module grid is exact. Quiet zones follow GS1 (EAN-13 11X left and 7X right,
+   Code 128 10X) and ISO/IEC 18004 / 16022 (QR 4X, Data Matrix 1X).
+2. **Damage to a target grade.** Each label draws a recipe (fading, ink spread,
+   voids, specks, scratches, smudges, crumples, a torn edge) and the generator
+   raises its severity until the **measured** grade equals the target.
+3. **Scene.** The label is placed in 3D on a background: 33 CC0 surface photos
+   from [Poly Haven](https://polyhaven.com) (wood, fabric, leather, metal,
+   concrete, tiles) and, for 30% of images, generated cardboard, shelf, plastic
+   and fabric. Contact shadow, uneven light, vignetting.
+4. **Capture.** One condition from the table above, then gamma, ISO colour noise in
+   low light (albumentations) and JPEG at quality 80 to 95.
+5. **Annotate.** The symbol's corners go through the same homography as the
+   pixels, so the polygon and box are exact.
 
 ## Print grade: ISO/IEC 15416
 
-`grading.py` grades the flat label (before the scene) the way a verifier does:
-ten scan reflectance profiles across the bar height, a synthetic 0.8X aperture,
-and per profile Decode, Rmin, Symbol Contrast, ECmin, Modulation and Defects
-(element reflectance non-uniformity). The scan grade is the worst parameter; the
-symbol grade is the mean of the ten. Tests pin the behaviour, for example that
-a void of 1 px in a 6 px module is averaged down by the aperture (grade C), 2 px
+![The same label at grades A, B, C, D and F with symbol contrast, modulation and defects](docs/grades.jpg)
+
+`grading.py` grades the flat label the way a verifier does: ten scan reflectance
+profiles across the bar height, a synthetic 0.8X aperture, and per profile Decode,
+Rmin, Symbol Contrast, ECmin, Modulation and Defects. The scan grade is the worst
+parameter and the symbol grade is the mean of the ten. Tests pin the behaviour: a
+void of 1 px in a 6 px module is averaged down by the aperture (grade C), 2 px
 fails Defects (grade F) while still decoding, and 4 px splits the bar and fails
 Decode.
 
-Not implemented: Decodability. 2D symbols get a simplified ISO/IEC 15415-style
-grade (Decode, Symbol Contrast, module Modulation) without unused error
-correction or grid non-uniformity.
-
-## Validation
-
-`validate` decodes every frame with zxing-cpp and sorts each image into:
-
-- **read**: the annotated payload was decoded, and the decoder's position lies on
-  the annotation (otherwise `box_drift`).
-- **by_design**: not read, with a print grade or condition expected to stop a reader.
-- **suspect**: not read although grade is A to C, the capture is clean or
-  severity 1 and modules are at least 2 px. These go to `suspects.csv` and a
-  sample grid for a person to look at.
-- **generator_bug**: the label did not grade A before any damage was added.
-
-It also reports **misreads** (a different valid code of the same symbology) and
-**other codes** (for example a UPC-E read out of part of an EAN-13), and checks
-exact and near duplicate images (a 256-bit difference hash of the symbol crop),
-symbology balance against the template, boxes outside the frame, and that YOLO
-and COCO agree. It exits non-zero on generator bugs, bad annotations or
-duplicates.
+Not implemented: Decodability. QR and Data Matrix get a simplified ISO/IEC
+15415-style grade (Decode, Symbol Contrast, module Modulation) without unused
+error correction or grid non-uniformity.
 
 ## Results: retail-stress, 1,000 images, seed 7
 
-Live page with the full report, dataset card and a 48-image sample:
-**https://arsham1ho.github.io/BarcodeStress/**
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/read_rate-dark.png">
+  <img alt="Read rate by capture condition and severity, and by measured print grade" src="docs/read_rate-light.png">
+</picture>
 
-Measured print grade equal to the target for 992 of 1,000 labels. Validation:
-0 generator bugs, 0 boxes off the decoded symbol, 0 duplicates, 0 COCO and YOLO
-disagreements, symbology mix within 3 sigma of the template. zxing-cpp read 496
-of 1,000 frames.
-
-![read rate](docs/read_rate.png)
+zxing-cpp read 496 of 1,000 frames. 992 of 1,000 labels hit their target grade.
 
 | condition | severity 1 | 2 | 3 |
 |---|---|---|---|
@@ -116,34 +119,47 @@ of 1,000 frames.
 | low_light | 52% | 43% | 32% |
 
 Read rate by measured print grade, clean and severity 1 captures only:
-A 85%, B 82%, C 76%, D 67%, F 33%. The grade measured on the flat label
-predicts what a decoder can read in a photo.
+**A 85%, B 82%, C 76%, D 67%, F 33%.** The grade measured on the flat label
+predicts what a decoder reads in the photo. Each cell is about 77 images, so a
+rate is good to about plus or minus 10 points; every 95% Wilson interval is in
+the [report](https://arsham1ho.github.io/BarcodeStress/report/).
 
 What the validation found:
 
-- **Five misreads, all EAN-13.** Three under glare decoded as a **UPC-E**: the
-  decoder read a short symbol out of part of the bars. Two (low light, 60 degree
-  tilt) decoded as a different EAN-13 that still passed its check digit. A single
-  check digit does not stop a short-scan or substitution misread.
+- **Five misreads, all EAN-13.** Three under glare decoded as a **UPC-E** read out
+  of part of the bars. Two (low light, 60 degree tilt) decoded as a different
+  EAN-13 that still passed its check digit. A single check digit does not stop a
+  short-scan or substitution misread.
 - **56 washed-out symbols.** At glare severity 3 the whole symbol can clip to
   white, so the image annotates a barcode nothing of which is visible. They are
-  flagged `symbol_washed_out`, and `bench/train.py` leaves them out of training
-  by default.
-- **44 suspects**: not read with grade A to C in a clean or mild capture, listed
-  in `report/suspects.csv` with a sample grid.
-- Glare is the hardest condition at severity 2 and up; a decoder recovers well
-  from a 45 degree tilt but not from 60.
+  flagged `symbol_washed_out` and `bench/train.py` leaves them out of training.
+- **44 suspects**: not read with grade A to C in a clean or mild capture, listed in
+  `report/suspects.csv` with a sample grid for a person to check.
 
-Each cell is 77 images, so a read rate is good to about plus or minus 10 points
-(95% Wilson intervals are in the report).
+## Validation
 
-## Sim-to-real
+`validate` decodes every frame and sorts it:
+
+| status | meaning |
+|---|---|
+| `read` | the annotated payload was decoded, and the decoder's position lies on the annotation (otherwise `box_drift`) |
+| `by_design` | not read, with a print grade or condition expected to stop a reader |
+| `suspect` | not read although grade is A to C, the capture is clean or severity 1 and modules are at least 2 px |
+| `generator_bug` | the label did not grade A before any damage was added |
+
+It also reports misreads and other symbologies decoded, washed-out symbols,
+exact and near duplicates (a 256-bit difference hash of the symbol crop),
+symbology balance against the template, boxes outside the frame, and COCO and
+YOLO agreement. It exits non-zero on generator bugs, bad annotations or
+duplicates, which is what CI checks.
+
+## Sim-to-real benchmark
 
 `bench/` trains a YOLOv8n detector on synthetic images only and tests it on real
 phone photos of product barcodes, per condition: mAP, detection recall, and the
 decode rate on the full frame against the detector's crops. `barcodestress
-autolabel` proposes boxes for the real photos by decoding them. See
-[bench/README.md](bench/README.md) for the capture protocol.
+autolabel` proposes boxes for the real photos by decoding them. The capture
+protocol and commands are in [bench/README.md](bench/README.md).
 
 ## Templates
 
@@ -168,14 +184,58 @@ conditions:
 ```
 
 Each image has its own random stream from (seed, index), so the output does not
-depend on worker count or order, and `verify` checks it. Change anything that
-affects pixels and bump `version`; the card records a hash of the template too.
+depend on worker count or order, and `verify` checks it. Bump `version` when you
+change anything that affects pixels; the card also records a hash of the template
+and of the background photos.
+
+## CLI
+
+| command | does |
+|---|---|
+| `barcodestress generate TEMPLATE --out DIR [--count N] [--seed S]` | build a dataset |
+| `barcodestress validate DIR` | decode every image, run the checks, write `report/` |
+| `barcodestress report DIR` | rebuild the report from `validation.json` |
+| `barcodestress verify DIR` | regenerate and compare every file hash with `manifest.json` |
+| `barcodestress autolabel PHOTOS --out DIR` | propose YOLO boxes for real photos by decoding them |
+
+## Project layout
+
+```
+src/barcodestress/
+  symbology.py   payloads, GS1 check digits, quiet zones, module grids
+  label.py       the printed label in reflectance units
+  grading.py     ISO/IEC 15416 scan profile grading (and simplified 15415 for 2D)
+  damage.py      damage recipes and the search for a target grade
+  scene.py       backgrounds, 3D placement, capture conditions, camera output
+  generate.py    images, COCO, YOLO, manifest
+  validate.py    decoding and dataset checks
+  report.py      Markdown and HTML report
+  card.py        the dataset card
+  web.py         the site's styles and SVG charts
+bench/           YOLOv8 training and the real-photo test
+scripts/         background fetcher, site builder and its images
+templates/       dataset templates
+site/            the GitHub Pages site (built by scripts/build_site.py)
+```
 
 ## Development
 
-```
+```bash
 uv run pytest -q
+uv run python scripts/build_site.py data/retail-stress-1k --out site --docs docs   # site and README images
 ```
 
-CI runs the tests, then generates 60 images, validates them and rebuilds them to
-compare hashes, and uploads the report.
+CI runs the tests, generates 60 images, validates them, rebuilds them to compare
+hashes, and uploads the report. Pushing `site/` deploys the page.
+
+## Limits
+
+- Printed paper labels only: no direct part marks, no screens.
+- The ISO grade leaves out Decodability (1D) and unused error correction, grid and
+  axial non-uniformity (2D).
+- Glare and blur are image-space models, not rendered optics.
+
+## Licence
+
+MIT. Background photos in `backgrounds/polyhaven` are CC0 from Poly Haven; see
+`backgrounds/polyhaven/SOURCES.csv`.

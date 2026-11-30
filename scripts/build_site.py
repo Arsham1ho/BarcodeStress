@@ -20,16 +20,22 @@ import cv2
 import numpy as np
 
 from barcodestress import web
+
+import site_visuals as sv
 from barcodestress.report import wilson
 
+SYM = {"ean13": "EAN-13", "code128": "Code 128", "qr": "QR", "datamatrix": "Data Matrix"}
+
 REPO = "https://github.com/Arsham1ho/BarcodeStress"
+_LAST_VISUALS: list = []
 CONDS = ["motion_blur", "perspective", "glare", "low_light"]
 LABEL = {"clean": "Clean", "low_light": "Low light", "glare": "Glare", "motion_blur": "Motion blur", "perspective": "Steep tilt"}
 
 
 def nav_for(prefix: str, current: str) -> str:
-    links = [("Results", f"{prefix}index.html#results", False), ("Method", f"{prefix}index.html#method", True),
-             ("Report", f"{prefix}report/index.html", False), ("Dataset card", f"{prefix}card.html", True)]
+    links = [("Explore", f"{prefix}index.html#explore", True), ("Method", f"{prefix}index.html#method", True),
+             ("Results", f"{prefix}index.html#results", False), ("Report", f"{prefix}report/index.html", False),
+             ("Dataset card", f"{prefix}card.html", True)]
     return web.nav(links, f"{prefix}index.html", REPO, current)
 
 
@@ -108,7 +114,7 @@ def charts(rows: list[dict]) -> str:
         lo, hi = wilson(k, n)
         grades.append((g, k / n, lo, hi, k, n))
     return ('<div class="charts">' + web.line_chart(series, (k0 / n0, k0, n0))
-            + web.bar_chart(grades, "Read rate by print grade, clean and mild captures") + "</div>")
+            + web.bar_chart(grades, "Read rate by print grade", "clean and severity 1 captures, where print is the main obstacle") + "</div>")
 
 
 # ---------------------------------------------------------------- pages
@@ -125,6 +131,38 @@ def landing(ds: Path, coco: dict, v: dict, out: Path, bench: dict | None) -> str
             problems[p] += 1
     bugs = sum(r["status"] == "generator_bug" for r in rows)
     misreads = [r for r in rows if "misread" in r["problems"] or "other_code" in r["problems"]]
+
+    ex = sv.explorer(out)
+    pipe = sv.pipeline(out)
+    ladder, prof = sv.grades(out)
+    _LAST_VISUALS[:] = [ex, pipe, ladder]
+    ex_json = html.escape(json.dumps(ex), quote=False)
+    tabs = "".join(f'<button type="button" role="tab" data-c="{c}" aria-selected="{str(c == "glare").lower()}">{LABEL[c]}</button>'
+                   for c in ("low_light", "glare", "motion_blur", "perspective"))
+    explorer_html = f"""<div class="explorer">
+  <figure class="ex-img"><img src="{ex['glare'][1][1]}" alt="glare severity 2" width="800" height="600"><span class="badge ok" aria-live="polite">Decoded</span></figure>
+  <div><div class="tabs" role="tablist" aria-label="Capture condition">{tabs}</div>
+    <div class="range"><label for="sev">Severity <output for="sev">severity 2</output></label>
+    <input id="sev" type="range" min="0" max="3" step="1" value="2">
+    <div class="ticks"><span>clean</span><span>1</span><span>2</span><span>3</span></div></div>
+    <p class="muted" style="margin-top:24px">Same EAN-13, same pose, same walnut surface. Only the capture changes. The badge is a live
+    zxing-cpp decode of the frame shown, made when the site was built.</p></div>
+  <script type="application/json">{ex_json}</script></div>"""
+    pipe_html = '<ol class="pipe">' + "".join(
+        f'<li><figure><img src="{src}" alt="{html.escape(t)}" loading="lazy" width="800" height="600"></figure><b>{html.escape(t)}</b><span>{html.escape(c)}</span></li>'
+        for src, t, c in pipe) + "</ol>"
+    why = {"A": "clean print", "B": "light wear", "C": "visible damage", "D": "heavy damage", "F": "fails a parameter"}
+    ladder_html = '<div class="ladder">' + "".join(
+        f'<div class="rung"><img src="{r["img"]}" alt="label at grade {r["grade"]}" loading="lazy"><h4><b>{r["grade"]}</b><span class="muted">{why[r["grade"]]}</span></h4>'
+        f'<dl><dt>Symbol contrast</dt><dd>{r["sc"]:.2f}</dd><dt>Modulation</dt><dd>{r["mod"]:.2f}</dd>'
+        f'<dt>Defects</dt><dd>{r["defects"]:.2f}</dd><dt>Scans decoded</dt><dd>{r["decode"]:.0%}</dd></dl>'
+        f'<p class="why">{html.escape(", ".join(r["kinds"]))}</p></div>' for r in ladder) + "</div>"
+    profile_html = web.profile_chart(prof["r"], prof["x_px"], "Scan reflectance profile of the grade C label")
+
+    syms = [s_ for s_ in SYM if any(r["symbology"] == s_ for r in rows)]
+    cols = ["clean"] + CONDS
+    cell = {(sy, c): rate(rows, lambda r, sy=sy, c=c: r["symbology"] == sy and r["condition"] == c) for sy in syms for c in cols}
+    heat_html = web.heatmap(syms, cols, cell, row_label=lambda k: SYM[k], col_label=lambda k: LABEL[k])
 
     gallery = "".join(f'<figure class="shot"><img src="{src}" alt="{html.escape(cap)}" loading="lazy" width="640" height="480">'
                       f"<figcaption>{html.escape(cap)}</figcaption></figure>" for src, cap in shots(ds, coco, out))
@@ -177,16 +215,31 @@ def landing(ds: Path, coco: dict, v: dict, out: Path, bench: dict | None) -> str
   </div>
 </header>
 
-<section class="glass panel" aria-labelledby="g">
-  <h2 id="g">Eight frames from the set</h2>
-  <p>Labels on CC0 surface photos and generated cardboard and shelves, each with one capture condition and a measured print grade.</p>
-  <div class="gallery">{gallery}</div>
+<section class="glass panel" id="explore" aria-labelledby="x">
+  <div class="section-lead"><div><h2 id="x">Watch one label break</h2>
+  <p>Pick a condition and drag the severity. This is how every image in the dataset is made, one condition at a time.</p></div></div>
+  {explorer_html}
+</section>
+
+<section class="glass panel" id="method" aria-labelledby="h">
+  <h2 id="h">How an image is made</h2>
+  <p>Five steps, all deterministic from (seed, image index). These are the real intermediate images for one label.</p>
+  {pipe_html}
+</section>
+
+<section class="glass panel" id="grading" aria-labelledby="iso">
+  <h2 id="iso">Print quality, measured to ISO/IEC 15416</h2>
+  <p>The same label damaged to each grade. A verifier-style grader takes ten scan profiles through a 0.8X aperture and grades
+  symbol contrast, modulation, defects and decode; the label's grade is the mean of the ten scans.</p>
+  {ladder_html}
+  {profile_html}
 </section>
 
 <section class="glass panel" id="results" aria-labelledby="r">
   <h2 id="r">What still reads</h2>
   <p>zxing-cpp decoded {read} of {n:,} frames. The print grade measured on the flat label predicts what a decoder reads in the photo.</p>
   {charts(rows)}
+  {heat_html}
   <div class="cols">
     <div><h3>By condition and severity</h3>{table}
     <p class="muted">About {per} images per cell, so a rate near 50% is good to {lo:.0%} to {hi:.0%}. Every interval is in the <a href="report/index.html">report</a>.</p></div>
@@ -207,14 +260,10 @@ def landing(ds: Path, coco: dict, v: dict, out: Path, bench: dict | None) -> str
   <ul class="misreads">{mis}</ul>
 </section>
 
-<section class="glass panel" id="method" aria-labelledby="h">
-  <h2 id="h">How an image is made</h2>
-  <ol class="steps">
-    <li><b>Symbol</b>EAN-13, Code 128, GS1 QR or Data Matrix from the zxing-cpp encoder, one pixel per module, with GS1 and ISO quiet zones.</li>
-    <li><b>Damage to a measured grade</b>Fading, ink spread, voids, specks, scratches, smudges, crumples, tears, increased until an ISO/IEC 15416 grader measures the target grade.</li>
-    <li><b>Scene</b>The label in 3D on a surface photo, with shadow and uneven light. The symbol's corners go through the same homography, so the box is exact.</li>
-    <li><b>Capture</b>Sensor noise in low light, a specular hotspot, blur across the bars or a steep tilt, at three severities, then JPEG.</li>
-  </ol>
+<section class="glass panel" aria-labelledby="g">
+  <h2 id="g">Eight frames from the set</h2>
+  <p>Labels on CC0 surface photos and generated cardboard and shelves, each with one capture condition and a measured print grade.</p>
+  <div class="gallery">{gallery}</div>
 </section>
 
 <section class="glass panel" aria-labelledby="s">
@@ -244,6 +293,7 @@ def main() -> None:
     ap.add_argument("dataset", type=Path)
     ap.add_argument("--out", type=Path, default=Path("site"))
     ap.add_argument("--bench", type=Path, help="real_eval.json from bench/eval_real.py")
+    ap.add_argument("--docs", type=Path, help="also write README images to this folder")
     a = ap.parse_args()
     ds, out = a.dataset, a.out
     if out.exists():
@@ -257,6 +307,16 @@ def main() -> None:
     backdrop(ds, coco, out / "bg.jpg")
     sample_zip(ds, coco, out / "sample.zip")
     (out / "index.html").write_text(landing(ds, coco, v, out, bench))
+    if a.docs:
+        from barcodestress.report import _chart, _rate_rows
+
+        rows = v["rows"]
+        sv.readme_images(out, a.docs, *_LAST_VISUALS)
+        by_cell = _rate_rows(rows, lambda r: (r["condition"], r["severity"]))
+        by_grade = _rate_rows([r for r in rows if r["severity"] <= 1], lambda r: r["print_grade"])
+        for theme in ("light", "dark"):
+            _chart(by_cell, by_grade, a.docs / f"read_rate-{theme}.png", theme, transparent=True)
+        print(f"README images: {a.docs}")
 
     # report: the dataset's own report, with the PNG chart swapped for the interactive one
     shutil.copytree(ds / "report", out / "report")

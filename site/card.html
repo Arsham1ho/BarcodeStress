@@ -138,6 +138,87 @@ img.wide{max-width:100%;display:block;border-radius:var(--r-inner);margin:var(--
 [data-tip]:focus{outline:none}
 .hit:hover+.mk,.hit:focus+.mk{r:6}
 
+/* chart interactions */
+.chart figcaption span,.heat figcaption span{display:block;font-weight:400;font-size:13px;color:var(--text-3);margin-top:2px}
+.legend button{all:unset;display:flex;align-items:center;gap:8px;cursor:pointer;padding:4px 8px;margin:-4px -8px;border-radius:8px;color:var(--text-2)}
+.legend button:hover,.legend button:focus-visible{background:rgba(255,255,255,.08);color:var(--text)}
+.lc .ln,.lc .pt,.lc .el{transition:opacity .18s var(--ease)}
+.lc .dim:not(.band){opacity:.16}
+.lc .band{transition:opacity .2s var(--ease)}
+.tip span{color:var(--text-3)}
+.bar:hover path:first-of-type,.bar:focus path:first-of-type{filter:brightness(1.18)}
+.chart.wide{margin-top:var(--s5)}
+
+/* heatmap */
+.heat{margin:var(--s6) 0 0}
+.heat figcaption{font-weight:600;font-size:15px;margin-bottom:var(--s3)}
+.heat table{border-collapse:separate;border-spacing:4px;width:100%;table-layout:fixed}
+.heat thead th:first-child,.heat tbody th{width:120px}
+.heat th{border:0;padding:6px 12px 6px 0;font-size:13px}
+.heat thead th{text-align:center;padding:0 4px 6px}
+.heat td{border:0;text-align:center;padding:14px 6px;border-radius:8px;font-weight:600;font-size:14px;cursor:default}
+.heat td:focus-visible{outline:2px solid #fff;outline-offset:1px}
+.scale{display:flex;align-items:center;gap:3px;margin-top:var(--s3);font-size:12px;color:var(--text-3)}
+.scale i{width:36px;height:8px;border-radius:2px;display:block}.scale span{margin:0 6px}
+
+/* explorer */
+.explorer{display:grid;grid-template-columns:1.5fr 1fr;gap:var(--s6);align-items:center;margin-top:var(--s5)}
+.ex-img{position:relative;margin:0;border-radius:var(--r-inner);overflow:hidden;aspect-ratio:4/3;background:#111;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.1),0 24px 50px -24px rgba(0,0,0,.7)}
+.ex-img img{width:100%;height:100%;object-fit:cover;display:block}
+.badge{position:absolute;top:12px;right:12px;padding:6px 12px 6px 28px;border-radius:var(--r-chip);font-size:13px;font-weight:600;color:#fff;
+  background:rgba(20,22,28,.5);-webkit-backdrop-filter:blur(14px) saturate(160%);backdrop-filter:blur(14px) saturate(160%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.3),inset 0 0 0 1px rgba(255,255,255,.14)}
+.badge::before{content:"";position:absolute;left:11px;top:50%;width:9px;height:9px;margin-top:-4.5px;border-radius:50%}
+.badge.ok::before{background:#2fd17c;box-shadow:0 0 0 3px rgba(47,209,124,.25)}
+.badge.no::before{background:#ff5a5a;box-shadow:0 0 0 3px rgba(255,90,90,.25)}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;padding:5px;border-radius:var(--r-chip);background:rgba(0,0,0,.25);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);width:max-content;max-width:100%}
+.tabs button{all:unset;cursor:pointer;padding:8px 14px;border-radius:var(--r-chip);font-size:14px;color:var(--text-2);transition:background .2s var(--ease),color .2s}
+.tabs button:hover{color:var(--text)}
+.tabs button[aria-selected=true]{color:#0c0e13;background:linear-gradient(180deg,#fff,#e5e8ee);font-weight:600}
+.tabs button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.range{margin-top:var(--s5)}
+.range label{display:flex;justify-content:space-between;font-size:14px;color:var(--text-2);margin-bottom:10px}
+.range output{color:var(--text);font-weight:600}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:6px;border-radius:3px;background:rgba(255,255,255,.14);outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;border-radius:50%;background:linear-gradient(180deg,#fff,#dfe3ea);
+  box-shadow:0 2px 8px rgba(0,0,0,.4),inset 0 -1px 0 rgba(0,0,0,.15);cursor:grab}
+input[type=range]::-moz-range-thumb{width:24px;height:24px;border:0;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.4)}
+input[type=range]:focus-visible{outline:2px solid #fff;outline-offset:6px}
+.ticks{display:flex;justify-content:space-between;font-size:12px;color:var(--text-3);margin-top:8px}
+
+/* pipeline */
+.pipe{list-style:none;padding:0;margin:var(--s5) 0 0;display:grid;grid-template-columns:repeat(5,1fr);gap:var(--s3);counter-reset:p}
+.pipe li{margin:0;max-width:none;counter-increment:p}
+.pipe figure{margin:0;border-radius:14px;overflow:hidden;aspect-ratio:4/3;background:#111;box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}
+.pipe img{width:100%;height:100%;object-fit:cover;display:block}
+.pipe b{display:flex;align-items:center;gap:8px;color:var(--text);font-size:15px;margin:12px 0 4px}
+.pipe b::before{content:counter(p);width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:12px;
+  background:rgba(255,255,255,.1);box-shadow:inset 0 1px 0 rgba(255,255,255,.3)}
+.pipe span{display:block;font-size:13.5px;line-height:1.45;color:var(--text-3)}
+
+/* grade ladder */
+.ladder{display:grid;grid-template-columns:repeat(5,1fr);gap:var(--s3);margin-top:var(--s5)}
+.rung{border-radius:var(--r-inner);padding:var(--s3);background:rgba(255,255,255,.04);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
+.rung img{width:100%;display:block;border-radius:8px;background:#e0e0e0}
+.rung h4{display:flex;align-items:baseline;justify-content:space-between;margin:12px 0 8px;font-size:15px}
+.rung h4 b{font-size:28px;line-height:1;letter-spacing:-.02em}
+.rung dl{display:grid;grid-template-columns:1fr auto;gap:3px 8px;margin:0;font-size:12.5px;font-variant-numeric:tabular-nums}
+.rung dt{color:var(--text-3)}.rung dd{margin:0;color:var(--text-2);text-align:right}
+.rung .why{font-size:12px;color:var(--text-3);margin:8px 0 0;line-height:1.4}
+
+/* copy button */
+pre{position:relative}
+.copy{position:absolute;top:10px;right:10px;font:600 12px/1 inherit;font-family:inherit;color:var(--text-2);padding:7px 11px;border:0;border-radius:var(--r-chip);
+  background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14);cursor:pointer}
+.copy:hover{color:var(--text);background:rgba(255,255,255,.14)}
+.section-lead{display:flex;justify-content:space-between;align-items:flex-end;gap:var(--s5);flex-wrap:wrap}
+.section-lead p{margin-bottom:0}
+.kicker{font-size:13px;color:var(--text-3);font-variant-numeric:tabular-nums}
+
+@media (max-width:980px){.pipe{grid-template-columns:repeat(3,1fr)}.ladder{grid-template-columns:repeat(3,1fr)}}
+@media (max-width:860px){.explorer{grid-template-columns:1fr}}
+@media (max-width:560px){.pipe,.ladder{grid-template-columns:1fr 1fr}.heat td{min-width:64px;padding:10px 4px}}
 @media (max-width:860px){
   .panel,.hero{padding:var(--s6) var(--s5)}
   .charts,.cols,.steps{grid-template-columns:1fr}
@@ -154,15 +235,37 @@ img.wide{max-width:100%;display:block;border-radius:var(--r-inner);margin:var(--
 </style></head><body><svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="liquid" x="0" y="0" width="100%" height="100%">
 <feTurbulence type="fractalNoise" baseFrequency="0.012 0.03" numOctaves="2" seed="7" result="n"/>
 <feGaussianBlur in="n" stdDeviation="2" result="b"/>
-<feDisplacementMap in="SourceGraphic" in2="b" scale="22" xChannelSelector="R" yChannelSelector="G"/></filter></svg><div class="backdrop" style="background-image:url(bg.jpg)"></div><nav class="nav glass" aria-label="Site"><a class="brand" href="index.html"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><rect x="1" y="1" width="20" height="20" rx="6" fill="rgba(255,255,255,.12)" stroke="rgba(255,255,255,.4)"/><g fill="#fff"><rect x="5" y="6" width="1.6" height="10"/><rect x="8" y="6" width="2.6" height="10"/><rect x="12" y="6" width="1.2" height="10"/><rect x="14.6" y="6" width="2.4" height="10"/></g><rect x="3" y="10.6" width="16" height="0.9" fill="#ff6a3d"/></svg><span>BarcodeStress</span></a><a class="l" href="index.html#results">Results</a><a class="l opt" href="index.html#method">Method</a><a class="l" href="report/index.html">Report</a><a class="l opt" href="card.html" aria-current=page>Dataset card</a><a class="btn btn-glass" href="https://github.com/Arsham1ho/BarcodeStress">GitHub</a></nav><main class="wrap"><section class="glass panel"><h1>Dataset card: retail-stress</h1><p>Retail and logistics labels (EAN-13, Code 128, GS1 QR, GS1 Data Matrix) on photographed surfaces (wood, fabric, metal, concrete, tiles; CC0 from Poly Haven) and generated cardboard and shelves, photographed in low light, under glare, while moving and at steep angles, across the full range of print grades A to F.</p><div class="tbl"><table><thead><tr><th>Images</th><th>1000 (960x720 JPEG)</th></tr></thead><tbody><tr><td>Annotations</td><td>one symbol per image: COCO <code>annotations/coco.json</code> (bbox + polygon), YOLO <code>labels/</code></td></tr><tr><td>Template</td><td><code>retail-stress</code> version 1, sha256 <code>e40bc6bba7af5b6a</code></td></tr><tr><td>Seed</td><td>7</td></tr><tr><td>Generator</td><td>barcodestress 0.1.0, commit a32454275c2d (uncommitted changes)</td></tr><tr><td>Libraries</td><td>numpy 2.5.5, opencv-python-headless 5.1.0.95, albumentations 2.0.8, zxing-cpp 3.2.0.post1, pyyaml 6.0.4</td></tr><tr><td>Backgrounds</td><td>33 photos from <code>backgrounds/polyhaven</code> (sha256 <code>581959722b719412</code>), 30% procedural surfaces</td></tr><tr><td>Module size in frame</td><td>1.80 to 3.99 px</td></tr><tr><td>Manifest sha256</td><td><code>572862816a91aedfd2bad1fdc2f01e17ab757e37bcbc639f89ea32a3d27b5dbc</code></td></tr></tbody></table></div></section><section class="glass panel"><h2>Rebuild</h2><pre><code>barcodestress generate template.yaml --out rebuilt
+<feDisplacementMap in="SourceGraphic" in2="b" scale="22" xChannelSelector="R" yChannelSelector="G"/></filter></svg><div class="backdrop" style="background-image:url(bg.jpg)"></div><nav class="nav glass" aria-label="Site"><a class="brand" href="index.html"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><rect x="1" y="1" width="20" height="20" rx="6" fill="rgba(255,255,255,.12)" stroke="rgba(255,255,255,.4)"/><g fill="#fff"><rect x="5" y="6" width="1.6" height="10"/><rect x="8" y="6" width="2.6" height="10"/><rect x="12" y="6" width="1.2" height="10"/><rect x="14.6" y="6" width="2.4" height="10"/></g><rect x="3" y="10.6" width="16" height="0.9" fill="#ff6a3d"/></svg><span>BarcodeStress</span></a><a class="l opt" href="index.html#explore">Explore</a><a class="l opt" href="index.html#method">Method</a><a class="l" href="index.html#results">Results</a><a class="l" href="report/index.html">Report</a><a class="l opt" href="card.html" aria-current=page>Dataset card</a><a class="btn btn-glass" href="https://github.com/Arsham1ho/BarcodeStress">GitHub</a></nav><main class="wrap"><section class="glass panel"><h1>Dataset card: retail-stress</h1><p>Retail and logistics labels (EAN-13, Code 128, GS1 QR, GS1 Data Matrix) on photographed surfaces (wood, fabric, metal, concrete, tiles; CC0 from Poly Haven) and generated cardboard and shelves, photographed in low light, under glare, while moving and at steep angles, across the full range of print grades A to F.</p><div class="tbl"><table><thead><tr><th>Images</th><th>1000 (960x720 JPEG)</th></tr></thead><tbody><tr><td>Annotations</td><td>one symbol per image: COCO <code>annotations/coco.json</code> (bbox + polygon), YOLO <code>labels/</code></td></tr><tr><td>Template</td><td><code>retail-stress</code> version 1, sha256 <code>e40bc6bba7af5b6a</code></td></tr><tr><td>Seed</td><td>7</td></tr><tr><td>Generator</td><td>barcodestress 0.1.0, commit a32454275c2d (uncommitted changes)</td></tr><tr><td>Libraries</td><td>numpy 2.5.5, opencv-python-headless 5.1.0.95, albumentations 2.0.8, zxing-cpp 3.2.0.post1, pyyaml 6.0.4</td></tr><tr><td>Backgrounds</td><td>33 photos from <code>backgrounds/polyhaven</code> (sha256 <code>581959722b719412</code>), 30% procedural surfaces</td></tr><tr><td>Module size in frame</td><td>1.80 to 3.99 px</td></tr><tr><td>Manifest sha256</td><td><code>572862816a91aedfd2bad1fdc2f01e17ab757e37bcbc639f89ea32a3d27b5dbc</code></td></tr></tbody></table></div></section><section class="glass panel"><h2>Rebuild</h2><pre><code>barcodestress generate template.yaml --out rebuilt
 barcodestress verify .</code></pre><p><code>template.yaml</code> in this folder is the exact template used, seed and count included. Each image has its own random stream (seed, image index), so the result does not depend on the number of workers. <code>verify</code> regenerates every image and compares SHA-256 hashes with <code>manifest.json</code>; the same library versions give byte-identical files.</p></section><section class="glass panel"><h2>Symbologies</h2><div class="tbl"><table><thead><tr><th>symbology</th><th>images</th><th>share</th></tr></thead><tbody><tr><td>code128</td><td>261</td><td>26.1%</td></tr><tr><td>datamatrix</td><td>140</td><td>14.0%</td></tr><tr><td>ean13</td><td>351</td><td>35.1%</td></tr><tr><td>qr</td><td>248</td><td>24.8%</td></tr></tbody></table></div><p>Quiet zones follow GS1 (EAN-13 11X left / 7X right, Code 128 10X) and ISO/IEC 18004 (QR 4X) and 16022 (Data Matrix 1X).</p></section><section class="glass panel"><h2>Capture conditions</h2><div class="tbl"><table><thead><tr><th>condition</th><th>severity</th><th>images</th></tr></thead><tbody><tr><td>clean</td><td>0</td><td>77</td></tr><tr><td>glare</td><td>1</td><td>77</td></tr><tr><td>glare</td><td>2</td><td>77</td></tr><tr><td>glare</td><td>3</td><td>77</td></tr><tr><td>low_light</td><td>1</td><td>77</td></tr><tr><td>low_light</td><td>2</td><td>77</td></tr><tr><td>low_light</td><td>3</td><td>77</td></tr><tr><td>motion_blur</td><td>1</td><td>77</td></tr><tr><td>motion_blur</td><td>2</td><td>77</td></tr><tr><td>motion_blur</td><td>3</td><td>77</td></tr><tr><td>perspective</td><td>1</td><td>77</td></tr><tr><td>perspective</td><td>2</td><td>77</td></tr><tr><td>perspective</td><td>3</td><td>76</td></tr></tbody></table></div></section><section class="glass panel"><h2>Print quality</h2><p>Every label is damaged until its measured grade equals the target grade (ISO/IEC 15416 for linear symbols, a simplified ISO/IEC 15415-style grade for 2D, see <code>grading.py</code>). The grade is measured on the flat label before it is put in the scene, so it describes the print, not the photo.</p><div class="tbl"><table><thead><tr><th>grade</th><th>target</th><th>measured</th></tr></thead><tbody><tr><td>A</td><td>316</td><td>316</td></tr><tr><td>B</td><td>181</td><td>184</td></tr><tr><td>C</td><td>196</td><td>194</td></tr><tr><td>D</td><td>169</td><td>164</td></tr><tr><td>F</td><td>138</td><td>142</td></tr></tbody></table></div><p>Measured grade equals target for 992 of 1000 labels (99.2%); the rest keep the closest grade reached and carry both values.</p><p>Damage kinds used: fade 351, voids 328, smudge 304, crumple 213, specks 210, scratch 206, spread 185, tear 118.</p></section><section class="glass panel"><h2>Per-image attributes</h2><p>Each COCO image has <code>attributes</code>: symbology, payload, condition, severity and its parameters, print grade target and measured with the ISO parameters (SC, Rmin, ECmin, MOD, Defects), damage kinds and severity, module size in pixels, roll and tilt, background and JPEG quality.</p></section><section class="glass panel"><h2>Known limits</h2><ul><li>Synthetic: printed paper labels only, no direct part marks, no screens.</li><li>The ISO grade leaves out Decodability (1D) and unused error correction, grid and axial non-uniformity (2D).</li><li>Glare and blur are image-space models, not rendered optics.</li></ul></section></main><script>
 (()=>{const n=document.querySelector('.nav');
  if(n&&navigator.userAgentData&&!matchMedia('(prefers-reduced-transparency: reduce)').matches)n.classList.add('lens');
  const t=document.createElement('div');t.className='tip';t.setAttribute('role','status');document.body.appendChild(t);
  const show=(e,el)=>{t.innerHTML=el.dataset.tip;t.classList.add('on');const r=el.getBoundingClientRect();
   const x=e&&e.clientX?e.clientX:r.left+r.width/2, y=e&&e.clientY?e.clientY:r.top;
-  const w=t.offsetWidth;t.style.left=Math.min(innerWidth-w-8,Math.max(8,x-w/2))+'px';t.style.top=(y-t.offsetHeight-14)+'px'};
+  const w=t.offsetWidth;t.style.left=Math.min(innerWidth-w-8,Math.max(8,x-w/2))+'px';t.style.top=Math.max(8,y-t.offsetHeight-14)+'px'};
  document.querySelectorAll('[data-tip]').forEach(el=>{
   el.addEventListener('pointermove',e=>show(e,el));el.addEventListener('focus',()=>show(null,el));
-  ['pointerleave','blur'].forEach(v=>el.addEventListener(v,()=>t.classList.remove('on')))})})();
+  ['pointerleave','blur'].forEach(v=>el.addEventListener(v,()=>t.classList.remove('on')))});
+ document.querySelectorAll('[data-chart=lines]').forEach(f=>{
+  const set=s=>{f.dataset.focus=s||'';f.querySelectorAll('[data-s]').forEach(el=>el.classList.toggle('dim',!!s&&el.dataset.s!==s));
+   f.querySelectorAll('.band').forEach(b=>b.setAttribute('opacity',b.dataset.s===s?.18:0))};
+  f.querySelectorAll('.lg').forEach(b=>{['pointerenter','focus'].forEach(v=>b.addEventListener(v,()=>set(b.dataset.s)));
+   ['pointerleave','blur'].forEach(v=>b.addEventListener(v,()=>set('')))});
+  f.querySelectorAll('.pt').forEach(p=>{p.addEventListener('pointerenter',()=>set(p.dataset.s));p.addEventListener('pointerleave',()=>set(''))})});
+ document.querySelectorAll('.explorer').forEach(x=>{
+  const data=JSON.parse(x.querySelector('script[type="application/json"]').textContent);
+  const img=x.querySelector('.ex-img img'),badge=x.querySelector('.badge'),range=x.querySelector('input'),out=x.querySelector('output');
+  let cond=x.querySelector('[role=tab][aria-selected=true]').dataset.c;
+  Object.values(data).flat().forEach(f=>{const i=new Image();i.src=f[1]});
+  const draw=()=>{const s=+range.value,f=s===0?data.clean[0]:data[cond][s-1];img.src=f[1];
+   img.alt=(s===0?'clean':cond.replace('_',' ')+' severity '+s);out.textContent=s===0?'clean':'severity '+s;
+   badge.textContent=f[2]?'Decoded':'Not read';badge.className='badge '+(f[2]?'ok':'no')};
+  x.querySelectorAll('[role=tab]').forEach(b=>b.addEventListener('click',()=>{
+   x.querySelectorAll('[role=tab]').forEach(o=>o.setAttribute('aria-selected',o===b));cond=b.dataset.c;
+   if(+range.value===0)range.value=2;draw()}));
+  range.addEventListener('input',draw);draw()});
+ document.querySelectorAll('pre').forEach(p=>{const b=document.createElement('button');b.type='button';b.className='copy';
+  b.textContent='Copy';b.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(p.innerText.replace(/Copy(ed)?$/,'').trim());
+  b.textContent='Copied';setTimeout(()=>b.textContent='Copy',1600)}catch(e){b.textContent='Select and copy'}});p.appendChild(b)});
+})();
 </script></body></html>

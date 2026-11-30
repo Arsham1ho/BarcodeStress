@@ -5,6 +5,8 @@ Per image:
   misread         the decoder returned a valid code of the same symbology with
                   different text (a finding about the decoder, not the data)
   other_code      something of another symbology decoded
+  symbol_washed_out  90% or more of the symbol box is clipped: annotated but
+                  invisible (a warning for anyone training on the data)
   box_drift       decoded, but the decoder's position is not on the annotation
   generator_bug   the flat label did not grade A before damage: the generator
                   emitted a symbol that cannot be read even when perfect
@@ -65,6 +67,7 @@ def symbol_dhash(gray: np.ndarray, bbox: list[float], n: int = 16) -> str:
 
 
 NEAR_DUPLICATE_BITS = 6
+WASHED_OUT = 0.9  # clipped share of the symbol box at which nothing of it is visible
 
 
 def check_image(args) -> dict:
@@ -75,7 +78,13 @@ def check_image(args) -> dict:
     a = img["attributes"]
     out = {"image_id": img["id"], "file": img["file_name"], **{k: a[k] for k in (
         "symbology", "condition", "severity", "print_grade", "print_grade_target", "module_px", "payload")}}
-    out["dhash"] = symbol_dhash(cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY), ann["bbox"])
+    gray = cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY)
+    bx, by, bw, bh = (int(round(v)) for v in ann["bbox"])
+    crop = gray[max(0, by) : by + bh + 1, max(0, bx) : bx + bw + 1]
+    # share of the symbol's box clipped to white (glare) or crushed to black
+    out["clipped"] = round(float(((crop >= 250) | (crop <= 5)).mean()) if crop.size else 1.0, 3)
+    # a washed-out crop has no texture to hash: distinct images would all match
+    out["dhash"] = None if out["clipped"] >= WASHED_OUT else symbol_dhash(gray, ann["bbox"])
     out["sha256"] = hashlib.sha256(raw).hexdigest()
 
     H, W = bgr.shape[:2]
@@ -121,6 +130,10 @@ def check_image(args) -> dict:
             out["status"] = "suspect"
         else:
             out["status"] = "by_design"
+    if out["clipped"] >= WASHED_OUT:
+        # still annotated, but nothing of the symbol is visible; a detector trained
+        # on it learns to box a white patch. A warning, not a failure.
+        problems.append("symbol_washed_out")
     if a["clean_label_grade"] != "A" and "generator_bug" not in problems:
         problems.append("generator_bug")
     out["problems"] = problems
@@ -158,11 +171,14 @@ def validate(root: str | Path, workers: int | None = None) -> dict:
     for r in rows:
         by_sha[r["sha256"]].append(r["file"])
     exact = [v for v in by_sha.values() if len(v) > 1]
-    bits = np.unpackbits(np.array([np.frombuffer(bytes.fromhex(r["dhash"]), np.uint8) for r in rows]), axis=1)
-    b = bits.astype(np.float32)
-    dist = b @ (1 - b).T + (1 - b) @ b.T  # Hamming distance for every pair
-    near = [(rows[i]["file"], rows[j]["file"], int(dist[i, j]))
-            for i, j in zip(*np.nonzero(np.triu(dist <= NEAR_DUPLICATE_BITS, 1)))]
+    hashed = [r for r in rows if r["dhash"] is not None]
+    near = []
+    if hashed:
+        bits = np.unpackbits(np.array([np.frombuffer(bytes.fromhex(r["dhash"]), np.uint8) for r in hashed]), axis=1)
+        b = bits.astype(np.float32)
+        dist = b @ (1 - b).T + (1 - b) @ b.T  # Hamming distance for every pair
+        near = [(hashed[i]["file"], hashed[j]["file"], int(dist[i, j]))
+                for i, j in zip(*np.nonzero(np.triu(dist <= NEAR_DUPLICATE_BITS, 1)))]
 
     # class balance against the template's weights
     tpl = yaml.safe_load((root / "template.yaml").read_text())

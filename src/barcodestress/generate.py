@@ -61,7 +61,8 @@ def render_one(tpl: Template, index: int, bg_paths: list[Path] | None = None) ->
     if pose is None:
         raise RuntimeError(f"image {index}: label does not fit in {W}x{H}; lower module_px")
 
-    if bg_paths:
+    _, procedural_share = tpl.background_spec
+    if bg_paths and rng.random() >= procedural_share:
         bg, bg_name = scene.photo_background(rng, H, W, bg_paths)
     else:
         bg, bg_name = scene.procedural_background(rng, H, W)
@@ -175,8 +176,10 @@ def write_yolo(tpl: Template, records: list[dict], out: Path) -> None:
         W, H = r["width"], r["height"]
         line = f"{cats.index(r['symbology'])} {(x + w / 2) / W:.6f} {(y + h / 2) / H:.6f} {w / W:.6f} {h / H:.6f}\n"
         (out / "labels" / f"{r['index']:06d}.txt").write_text(line)
+    # no absolute `path`: ultralytics resolves train/val next to this file, and the
+    # dataset stays movable without carrying the machine's folder names
     (out / "data.yaml").write_text(
-        yaml.safe_dump({"path": str(out.resolve()), "train": "images", "val": "images", "names": dict(enumerate(cats))})
+        yaml.safe_dump({"train": "images", "val": "images", "names": dict(enumerate(cats))})
     )
 
 

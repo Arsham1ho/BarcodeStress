@@ -2,12 +2,13 @@ name: retail-stress
 version: 1
 description: >
   Retail and logistics labels (EAN-13, Code 128, GS1 QR, GS1 Data Matrix) on
-  shelf, cardboard and wood, photographed in low light, under glare, while
+  photographed surfaces (wood, fabric, metal, concrete, tiles; CC0 from Poly Haven)
+  and generated cardboard and shelves, photographed in low light, under glare, while
   moving and at steep angles, across the full range of print grades A to F.
 seed: 7
 count: 1000
 image_size: [960, 720]
-backgrounds: procedural
+backgrounds: {photos: backgrounds/polyhaven, procedural: 0.3}
 symbologies: {ean13: 0.35, code128: 0.25, qr: 0.25, datamatrix: 0.15}
 label: {x_px: [4, 6], human_readable: true}
 module_px: [1.8, 4.0]

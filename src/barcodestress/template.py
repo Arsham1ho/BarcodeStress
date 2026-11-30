@@ -50,17 +50,44 @@ class Template:
         body = {k: v for k, v in self.raw.items() if k not in ("seed", "count", "description")}
         return hashlib.sha256(json.dumps(body, sort_keys=True).encode()).hexdigest()
 
-    def background_paths(self) -> list[Path]:
+    @property
+    def background_spec(self) -> tuple[str | None, float]:
+        """(photo folder or None, share of images on a procedural surface)."""
         bg = self.raw["backgrounds"]
         if bg == "procedural":
+            return None, 1.0
+        if isinstance(bg, str):
+            return bg, 0.0
+        return bg["photos"], float(bg.get("procedural", 0.0))
+
+    def background_paths(self) -> list[Path]:
+        folder, _ = self.background_spec
+        if folder is None:
             return []
-        d = Path(bg)
-        if not d.is_absolute() and self.path is not None:
-            d = (self.path.parent / d).resolve()
+        d = Path(folder)
+        if not d.is_absolute():
+            # the folder is looked for next to the template, then from the working
+            # directory, then from the repository root, so a dataset's copy of the
+            # template still finds `backgrounds/...` when verified from the repo
+            roots = [self.path.parent if self.path else None, Path.cwd(), Path(__file__).resolve().parents[2]]
+            found = [r / d for r in roots if r is not None and (r / d).is_dir()]
+            if not found:
+                raise ValueError(f"background folder {folder!r} not found next to the template, here, or in the repo")
+            d = found[0]
         paths = sorted(p for p in d.iterdir() if p.suffix.lower() in (".jpg", ".jpeg", ".png", ".webp"))
         if not paths:
             raise ValueError(f"no background images in {d}")
         return paths
+
+    def backgrounds_sha256(self) -> str | None:
+        paths = self.background_paths()
+        if not paths:
+            return None
+        h = hashlib.sha256()
+        for p in paths:
+            h.update(p.name.encode())
+            h.update(hashlib.sha256(p.read_bytes()).digest())
+        return h.hexdigest()
 
 
 def _validate(raw: dict) -> None:

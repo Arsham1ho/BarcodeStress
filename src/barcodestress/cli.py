@@ -70,8 +70,6 @@ def cmd_verify(a) -> int:
     ds = Path(a.dataset)
     want = json.loads((ds / "manifest.json").read_text())
     tpl = template.load(ds / "template.yaml")
-    if tpl["backgrounds"] != "procedural" and not Path(tpl["backgrounds"]).is_absolute():
-        print("note: relative background folder is resolved from the dataset folder", file=sys.stderr)
     with tempfile.TemporaryDirectory() as tmp:
         generate.generate(tpl, tmp, workers=a.workers, progress=_progress)
         got = json.loads((Path(tmp) / "manifest.json").read_text())

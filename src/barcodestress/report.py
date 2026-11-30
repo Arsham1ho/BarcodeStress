@@ -165,6 +165,7 @@ def build(root: str | Path) -> Path:
         ("Box drift (decoded position off the annotation)", len(problems.get("box_drift", []))),
         ("Annotations outside the frame or degenerate", len(problems.get("box_outside_image", [])) + len(problems.get("degenerate_box", []))),
         ("COCO / YOLO disagreements", len(v["yolo_coco_mismatches"])),
+        ("Symbol washed out (annotated, >= 90% of its box clipped)", len(problems.get("symbol_washed_out", []))),
         ("Exact duplicate images", len(v["exact_duplicates"])),
         ("Near duplicates (symbol dHash distance <= 6 of 256 bits)", len(v["near_duplicates"])),
         ("Symbologies off their template weight (|z| >= 3)", sum(not b["ok"] for b in v["class_balance"])),
@@ -219,41 +220,104 @@ Green border: read. Red: not read. Caption: symbology, print grade, severity, mo
     return rep
 
 
-def _html(md: str, title: str) -> str:
-    """Minimal Markdown to HTML for the subset report.md uses."""
-    out, table = [], []
+STYLE = """
+:root{--ink:#16181d;--muted:#5d6470;--line:#e3e5e9;--accent:#c2410c;--bg:#fbfbfa}
+*{box-sizing:border-box}
+body{font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,sans-serif;color:var(--ink);background:var(--bg);
+max-width:1000px;margin:0 auto;padding:48px 24px 80px}
+h1{font-size:34px;line-height:1.15;margin:0 0 12px;letter-spacing:-.01em}h2{font-size:21px;margin:44px 0 10px}
+h3{font-size:16px;margin:26px 0 8px}p,li{max-width:70ch}a{color:var(--accent)}
+table{border-collapse:collapse;margin:10px 0 18px;font-variant-numeric:tabular-nums;font-size:15px}
+th,td{text-align:left;padding:5px 18px 5px 0;border-bottom:1px solid var(--line)}th{font-weight:600}
+img{max-width:100%;display:block;margin:10px 0;border-radius:4px}
+code{font:13.5px ui-monospace,SFMono-Regular,Menlo,monospace;background:#f0f1f3;padding:1px 5px;border-radius:3px}
+pre{background:#16181d;color:#e8e9ec;padding:14px 16px;border-radius:6px;overflow-x:auto}pre code{background:none;color:inherit;padding:0}
+nav{font-size:14px;color:var(--muted);margin-bottom:28px}nav a{color:var(--muted);margin-right:16px}
+"""
+
+
+def _inline(text: str) -> str:
+    import re
+
+    t = html.escape(text)
+    t = re.sub(r"`([^`]+)`", r"<code>\1</code>", t)
+    t = re.sub(r"\*\*([^*]+)\*\*", r"<strong>\1</strong>", t)
+    t = re.sub(r"\[([^\]]+)\]\(([^)]+)\)", r'<a href="\2">\1</a>', t)
+    return t
+
+
+def md_to_html(md: str) -> str:
+    """Markdown to HTML for the subset the report, card and site use: headings,
+    paragraphs, tables, images, fenced code, bullet lists, bold, code, links."""
+    out: list[str] = []
+    table: list[str] = []
+    para: list[str] = []
+    items: list[str] = []
+    code: list[str] | None = None
+
+    def cells(r: str) -> list[str]:
+        return [c.strip() for c in r.strip().strip("|").split("|")]
 
     def flush():
+        if para:
+            out.append(f"<p>{_inline(' '.join(para))}</p>")
+            para.clear()
+        if items:
+            out.append("<ul>" + "".join(f"<li>{_inline(i)}</li>" for i in items) + "</ul>")
+            items.clear()
         if table:
-            head, *body = [r for r in table if not set(r.replace("|", "").strip()) <= set("-")]
-            cells = lambda r: [c.strip() for c in r.strip().strip("|").split("|")]  # noqa: E731
-            out.append("<table><thead><tr>" + "".join(f"<th>{html.escape(c)}</th>" for c in cells(head)) + "</tr></thead><tbody>"
-                       + "".join("<tr>" + "".join(f"<td>{html.escape(c)}</td>" for c in cells(r)) + "</tr>" for r in body)
+            rows = [r for r in table if not set(r.replace("|", "").strip()) <= set("-: ")]
+            head, *body = rows
+            out.append("<table><thead><tr>" + "".join(f"<th>{_inline(c)}</th>" for c in cells(head)) + "</tr></thead><tbody>"
+                       + "".join("<tr>" + "".join(f"<td>{_inline(c)}</td>" for c in cells(r)) + "</tr>" for r in body)
                        + "</tbody></table>")
             table.clear()
 
     for line in md.splitlines():
-        if line.startswith("|"):
-            table.append(line)
+        if code is not None:
+            if line.startswith("```"):
+                out.append("<pre><code>" + html.escape("\n".join(code)) + "</code></pre>")
+                code = None
+            else:
+                code.append(line)
             continue
-        flush()
-        if line.startswith("### "):
-            out.append(f"<h3>{html.escape(line[4:])}</h3>")
-        elif line.startswith("## "):
-            out.append(f"<h2>{html.escape(line[3:])}</h2>")
-        elif line.startswith("# "):
-            out.append(f"<h1>{html.escape(line[2:])}</h1>")
+        if line.startswith("```"):
+            flush()
+            code = []
+        elif line.startswith("|"):
+            if para or items:
+                flush()
+            table.append(line)
+        elif line.startswith("- "):
+            if para or table:
+                flush()
+            items.append(line[2:])
+        elif line.startswith("  ") and items:
+            items[-1] += " " + line.strip()
+        elif line.startswith("#"):
+            flush()
+            level = len(line) - len(line.lstrip("#"))
+            out.append(f"<h{level}>{_inline(line[level:].strip())}</h{level}>")
         elif line.startswith("!["):
+            flush()
+            alt = line[2 : line.index("]")]
             src = line[line.index("(") + 1 : line.rindex(")")]
-            out.append(f'<img src="{html.escape(src)}" alt="">')
-        elif line.strip():
-            out.append(f"<p>{html.escape(line).replace('`', '')}</p>")
+            out.append(f'<img src="{html.escape(src)}" alt="{html.escape(alt)}">')
+        elif not line.strip():
+            flush()
+        else:
+            if table or items:
+                flush()
+            para.append(line.strip())
     flush()
-    return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{html.escape(title)} quality report</title><style>
-body{{font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#1d1d1f;max-width:980px;margin:40px auto;padding:0 20px}}
-h1{{font-size:28px;margin:0 0 8px}}h2{{font-size:20px;margin:36px 0 8px}}h3{{font-size:16px;margin:24px 0 8px}}
-table{{border-collapse:collapse;margin:8px 0 16px;font-variant-numeric:tabular-nums}}
-th,td{{text-align:left;padding:4px 14px 4px 0;border-bottom:1px solid #e5e5ea}}th{{font-weight:600}}
-img{{max-width:100%;display:block;margin:8px 0}}
-</style></head><body>{"".join(out)}</body></html>"""
+    return "".join(out)
+
+
+def page(body_md: str, title: str, nav: str = "") -> str:
+    return (f'<!doctype html><html lang="en"><head><meta charset="utf-8">'
+            f'<meta name="viewport" content="width=device-width,initial-scale=1">'
+            f"<title>{html.escape(title)}</title><style>{STYLE}</style></head><body>{nav}{md_to_html(body_md)}</body></html>")
+
+
+def _html(md: str, title: str) -> str:
+    return page(md, f"{title} quality report")

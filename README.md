@@ -41,8 +41,9 @@ validation.json, report/   after `validate`
    edge. The generator then searches the recipe's severity until the **measured**
    grade equals the target (see below). Labels that never reach it keep both values.
 3. **Scene.** The label is placed in 3D (roll, tilt about a random axis, a
-   60 degree field of view) on a background (procedural cardboard, wood, shelf,
-   plastic and fabric, or a folder of your own photos), with a contact shadow,
+   60 degree field of view) on a background: 33 CC0 surface photos from Poly
+   Haven (wood, fabric, leather, metal, concrete, tiles; `scripts/fetch_backgrounds.py`)
+   and, for 30% of images, generated cardboard, shelf, plastic and fabric, with a contact shadow,
    uneven light and vignetting. The symbol's four corners go through the same
    homography, so the annotation is exact.
 4. **Capture condition**, one per image, severity 1 to 3:
@@ -96,33 +97,40 @@ duplicates.
 
 ## Results: retail-stress, 1,000 images, seed 7
 
+Live page with the full report, dataset card and a 48-image sample:
+**https://arsham1ho.github.io/BarcodeStress/**
+
 Measured print grade equal to the target for 992 of 1,000 labels. Validation:
-0 generator bugs, 0 annotation problems, 0 duplicates, symbology mix within 3
-sigma of the template. zxing-cpp 3.2 read 497 of 1,000 frames.
+0 generator bugs, 0 boxes off the decoded symbol, 0 duplicates, 0 COCO and YOLO
+disagreements, symbology mix within 3 sigma of the template. zxing-cpp read 496
+of 1,000 frames.
 
 ![read rate](docs/read_rate.png)
 
 | condition | severity 1 | 2 | 3 |
 |---|---|---|---|
-| clean (severity 0) | 87% | | |
-| motion_blur | 82% | 57% | 0% |
-| perspective | 78% | 84% | 49% |
-| glare | 62% | 17% | 1% |
-| low_light | 48% | 42% | 39% |
+| clean (severity 0) | 88% | | |
+| motion_blur | 79% | 60% | 0% |
+| perspective | 79% | 83% | 51% |
+| glare | 62% | 14% | 0% |
+| low_light | 52% | 43% | 32% |
 
 Read rate by measured print grade, clean and severity 1 captures only:
-A 88%, B 80%, C 76%, D 65%, F 24%. The grade measured on the flat label
+A 85%, B 82%, C 76%, D 67%, F 33%. The grade measured on the flat label
 predicts what a decoder can read in a photo.
 
 What the validation found:
 
-- Two EAN-13 labels under glare decoded as a **UPC-E**: the decoder read a short
-  symbol out of part of the bars. One EAN-13 at a 60 degree tilt decoded as a
-  different EAN-13 that still passed its check digit. A single check digit does
-  not stop a short-scan or substitution misread.
-- 41 suspects: not read with grade A to C in a clean or mild capture. Most are in
-  mild low light (20) and mild glare (11); 25 are 2D symbols and 18 have under
-  2.5 px per module. They are in `report/suspects.csv` with a sample grid.
+- **Five misreads, all EAN-13.** Three under glare decoded as a **UPC-E**: the
+  decoder read a short symbol out of part of the bars. Two (low light, 60 degree
+  tilt) decoded as a different EAN-13 that still passed its check digit. A single
+  check digit does not stop a short-scan or substitution misread.
+- **56 washed-out symbols.** At glare severity 3 the whole symbol can clip to
+  white, so the image annotates a barcode nothing of which is visible. They are
+  flagged `symbol_washed_out`, and `bench/train.py` leaves them out of training
+  by default.
+- **44 suspects**: not read with grade A to C in a clean or mild capture, listed
+  in `report/suspects.csv` with a sample grid.
 - Glare is the hardest condition at severity 2 and up; a decoder recovers well
   from a 45 degree tilt but not from 60.
 
@@ -145,7 +153,7 @@ version: 1
 seed: 7
 count: 1000
 image_size: [960, 720]
-backgrounds: procedural          # or a folder of photos
+backgrounds: {photos: backgrounds/polyhaven, procedural: 0.3}   # or `procedural`
 symbologies: {ean13: 0.35, code128: 0.25, qr: 0.25, datamatrix: 0.15}
 label: {x_px: [4, 6], human_readable: true}
 module_px: [1.8, 4.0]            # module size in the frame, pixels

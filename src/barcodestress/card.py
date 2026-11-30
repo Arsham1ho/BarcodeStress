@@ -39,6 +39,15 @@ def _table(rows: list[list], head: list[str]) -> str:
     return "\n".join(lines)
 
 
+def _bg(tpl: Template) -> str:
+    folder, share = tpl.background_spec
+    if folder is None:
+        return "procedural surfaces"
+    n = len(tpl.background_paths())
+    return (f"{n} photos from `{folder}` (sha256 `{tpl.backgrounds_sha256()[:16]}`)"
+            + (f", {share:.0%} procedural surfaces" if share else ""))
+
+
 def write_card(tpl: Template, records: list[dict], manifest: dict, out: Path) -> None:
     n = len(records)
     sym = Counter(r["symbology"] for r in records)
@@ -62,7 +71,7 @@ def write_card(tpl: Template, records: list[dict], manifest: dict, out: Path) ->
 | Seed | {tpl["seed"]} |
 | Generator | barcodestress {__version__}, commit {git_commit()} |
 | Libraries | {", ".join(f"{k} {v}" for k, v in libs.items())} |
-| Backgrounds | {tpl["backgrounds"]} |
+| Backgrounds | {_bg(tpl)} |
 | Module size in frame | {min(mp):.2f} to {max(mp):.2f} px |
 | Manifest sha256 | `{manifest["sha256"]}` |
 

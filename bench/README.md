@@ -24,36 +24,30 @@ uv run --no-project --python 3.11 --with torch==2.2.2 --with torchvision==0.17.2
   --with 'zxing-cpp<3' --with pyyaml python bench/train.py ...
 ```
 
-## 2. The real test set: 150 phone photos
+## 2. The real test set: 150 camera-phone photos
 
-Photograph product barcodes (groceries, parcels, shelf labels), one or more
-symbols per photo, with the phone's normal camera app. Aim for:
-
-| condition | photos | how |
-|---|---|---|
-| clean | 40 | daylight or office light, held steady, label filling a third of the frame |
-| low_light | 30 | a dim room or a cupboard, no flash |
-| glare | 30 | glossy packaging or a shelf label under a ceiling light, hotspot over the code |
-| motion_blur | 25 | move the phone while pressing the shutter |
-| perspective | 25 | 45 to 70 degrees off the label |
-
-Then propose labels and review them:
+`bench/real/artelab-150/` holds 150 real photos of product EAN-13 barcodes from
+the ArTe-Lab 1D barcode collection (University of Insubria, CC BY 3.0, citations
+in its `SOURCES.md`), with boxes from the dataset's pixel-exact masks.
+Rebuild it from the source archives with:
 
 ```
-uv run barcodestress autolabel ~/Pictures/barcodes --out real/test
+uv run python bench/prepare_artelab.py --out bench/real/artelab-150
 ```
 
-`autolabel` decodes every photo with zxing-cpp and writes YOLO boxes. 2D boxes
-come from the decoder's corners; linear boxes are only the scan line, and photos
-that do not decode get no box. `review.csv` lists what needs a person: open the
-folder in a YOLO labelling tool (CVAT, Label Studio, or `labelImg`), fix or draw
-every box, then fill in `conditions.csv` (condition and severity 1 to 3).
-The photos stay out of git (`real/` is ignored).
+Each photo is tagged with a condition measured from its pixels: glare (clipped
+pixels on the barcode), low light (mean brightness), blur (Laplacian variance),
+angle (mask fill of its rotated rectangle) or clean. The set keeps every hard
+photo (25 glare, 27 low light, 37 blur, 16 angle) and 45 clean ones.
+
+To test on your own photos instead, `barcodestress autolabel ~/Pictures/barcodes --out real/mine`
+proposes boxes by decoding them; review them in any YOLO labelling tool and fill in
+`conditions.csv`.
 
 ## 3. Test
 
 ```
-uv run --extra bench python bench/eval_real.py runs/synth/train/weights/best.pt real/test
+uv run --extra bench python bench/eval_real.py runs/synth/train/weights/best.pt bench/real/artelab-150
 ```
 
 Writes `real_eval.md`: mAP50 and mAP50-95, and per condition the detection recall

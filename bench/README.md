@@ -6,13 +6,16 @@ real phone photos, and under which conditions does it stop?
 ## 1. Train on synthetic data
 
 ```
-uv run barcodestress generate templates/retail-stress.yaml --out data/retail-5k --count 5000
-uv run --extra bench python bench/train.py data/retail-5k --epochs 40 --out runs/synth
+uv run barcodestress generate templates/retail-stress.yaml --out data/train-3k --count 3000 --seed 101
+uv run barcodestress validate data/train-3k
+uv run --extra bench python bench/train.py data/train-3k --epochs 30 --imgsz 512 \
+  --exclude symbol_washed_out --out runs/synth
 ```
 
-5,000 images take about 20 minutes on an 8-core laptop. Training wants a GPU:
-40 epochs of YOLOv8n at 640 px is roughly an hour on a T4 (Colab or Kaggle
-free tier) and much longer on a laptop CPU.
+This is the run behind the published numbers: 2,550 training and 284 validation
+images after the 166 washed-out symbols are left out, 30 epochs of YOLOv8n at
+512 px, 9.7 hours on a 6-core Intel laptop CPU. A T4 GPU (Colab or Kaggle free
+tier) does it in well under an hour.
 
 Intel Macs: current PyTorch has no Intel macOS wheels. The bench scripts only
 need ultralytics, OpenCV and zxing-cpp, not this package, so run them in their
@@ -52,6 +55,10 @@ uv run --extra bench python bench/eval_real.py runs/synth/train/weights/best.pt 
 
 Writes `real_eval.md`: mAP50 and mAP50-95, and per condition the detection recall
 and the decode rate on the full frame, on the detector's crops, and either.
+
+Published result ([results/real_eval.md](results/real_eval.md)): mAP50
+0.952, mAP50-95 0.776; 34 of 43 photos with known digits read
+correctly, 2 misread.
 
 For the synthetic+real comparison, split the real photos (for example 50 train,
 100 test) and train again with `--extra real/train`.

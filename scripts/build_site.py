@@ -186,12 +186,20 @@ def landing(ds: Path, coco: dict, v: dict, out: Path, bench: dict | None) -> str
         for r in misreads)
 
     if bench:
-        brow = "".join(f"<tr><td>{html.escape(b['condition'])}</td><td>{b['photos']}</td><td>{web.meter(b['recall50'])}</td>"
-                       f"<td>{web.meter(b['read_full'])}</td><td>{web.meter(b['read_either'])}</td></tr>" for b in bench["per_condition"])
-        sim = (f"<p>mAP50 <strong>{bench['mAP50']:.3f}</strong>, mAP50-95 <strong>{bench['mAP50_95']:.3f}</strong> on real phone photos, "
-               "for a detector that never saw a real image in training.</p>"
-               '<div class="tbl"><table><thead><tr><th>Condition</th><th>Photos</th><th>Detected</th><th>Read, full frame</th>'
-               f"<th>Read, frame or crop</th></tr></thead><tbody>{brow}</tbody></table></div>")
+        name = {"clean": "Clean", "glare": "Glare", "low_light": "Low light", "blur": "Blur (defocus or motion)", "angle": "Angle or curve"}
+        order = ["clean", "glare", "low_light", "angle", "blur"]
+        rows_b = sorted(bench["per_condition"], key=lambda b: order.index(b["condition"]) if b["condition"] in order else 9)
+        brow = "".join(f"<tr><td>{html.escape(name.get(b['condition'], b['condition']))}</td><td class=num>{b['photos']}</td>"
+                       f"<td>{web.meter(b['recall50'])}</td><td>{web.meter(b['read_full'])}</td><td>{web.meter(b['read_either'])}</td></tr>"
+                       for b in rows_b)
+        mis = (f" On the {bench['with_truth']} photos whose digits are known, the decoder read {bench['correct']} correctly and "
+               f"<strong>misread {bench['misread']}</strong>: numbers with a valid check digit that are not the printed one, the failure the synthetic validation also reports.") if bench.get("with_truth") else ""
+        sim = (f"<p>A YOLOv8n trained only on synthetic BarcodeStress images, tested on 150 real camera-phone photos of product barcodes "
+               f"(ArTe-Lab collection, CC BY 3.0) it never saw: <strong>mAP50 {bench['mAP50']:.2f}</strong>, mAP50-95 {bench['mAP50_95']:.2f}. "
+               f"Conditions are measured from each photo's pixels.{mis}</p>"
+               '<div class="tbl"><table><thead><tr><th>Condition</th><th>Photos</th><th>Barcode found</th><th>Read, full frame</th>'
+               f"<th>Read, frame or detector crop</th></tr></thead><tbody>{brow}</tbody></table></div>"
+               f'<p class="muted">{html.escape(bench.get("note", "").rstrip("."))}. Scripts and data: <a href="{REPO}/tree/main/bench">bench/</a>.</p>')
     else:
         sim = ('<div class="pending"><span class="dot" aria-hidden="true"></span><div><strong>Real-photo test in progress.</strong>'
                "<p>A YOLOv8n detector is trained on 3,000 BarcodeStress images (washed-out symbols left out) and will be "

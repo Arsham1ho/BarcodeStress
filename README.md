@@ -155,11 +155,26 @@ duplicates, which is what CI checks.
 
 ## Sim-to-real benchmark
 
-`bench/` trains a YOLOv8n detector on synthetic images only and tests it on real
-phone photos of product barcodes, per condition: mAP, detection recall, and the
-decode rate on the full frame against the detector's crops. `barcodestress
-autolabel` proposes boxes for the real photos by decoding them. The capture
-protocol and commands are in [bench/README.md](bench/README.md).
+`bench/` trains a YOLOv8n detector on synthetic images only and tests it on 150
+real camera-phone photos of product barcodes (ArTe-Lab collection, CC BY 3.0)
+that it never saw. Each photo's condition is measured from its pixels.
+
+**mAP50 0.952, mAP50-95 0.776.**
+
+| condition | photos | barcode found | read, full frame | read, frame or detector crop |
+|---|--:|--:|--:|--:|
+| clean | 45 | 91% | 87% | 87% |
+| glare | 25 | 100% | 72% | 76% |
+| low light | 27 | 81% | 70% | 70% |
+| angle or curve | 16 | 94% | 50% | 75% |
+| blur | 37 | 82% | 24% | 30% |
+
+On the 43 photos whose digits are known, the decoder read 34
+correctly and misread 2 (a valid check digit, the wrong number). Blur is
+where reading fails: the detector still finds the barcode, but neither the full
+frame nor the crop decodes. Model: YOLOv8n, 30 epochs at 512 px on 2,550 synthetic images (data/train-3k, seed 101, washed-out symbols excluded); no real photos in training. Results:
+[bench/results/real_eval.md](bench/results/real_eval.md); capture protocol and
+commands: [bench/README.md](bench/README.md).
 
 ## Templates
 

@@ -1,0 +1,70 @@
+{
+ "mAP50": 0.9522884688301304,
+ "mAP50_95": 0.7758732066062188,
+ "per_condition": [
+  {
+   "condition": "angle",
+   "photos": 16,
+   "symbols": 16,
+   "recall50": 0.9375,
+   "read_full": 0.5,
+   "read_crop": 0.6875,
+   "read_either": 0.75,
+   "with_truth": 12,
+   "correct": 10,
+   "misread": 0
+  },
+  {
+   "condition": "blur",
+   "photos": 37,
+   "symbols": 38,
+   "recall50": 0.8157894736842105,
+   "read_full": 0.24324324324324326,
+   "read_crop": 0.2702702702702703,
+   "read_either": 0.2972972972972973,
+   "with_truth": 1,
+   "correct": 1,
+   "misread": 0
+  },
+  {
+   "condition": "clean",
+   "photos": 45,
+   "symbols": 45,
+   "recall50": 0.9111111111111111,
+   "read_full": 0.8666666666666667,
+   "read_crop": 0.7555555555555555,
+   "read_either": 0.8666666666666667,
+   "with_truth": 26,
+   "correct": 21,
+   "misread": 1
+  },
+  {
+   "condition": "glare",
+   "photos": 25,
+   "symbols": 25,
+   "recall50": 1.0,
+   "read_full": 0.72,
+   "read_crop": 0.76,
+   "read_either": 0.76,
+   "with_truth": 4,
+   "correct": 2,
+   "misread": 1
+  },
+  {
+   "condition": "low_light",
+   "photos": 27,
+   "symbols": 27,
+   "recall50": 0.8148148148148148,
+   "read_full": 0.7037037037037037,
+   "read_crop": 0.5925925925925926,
+   "read_either": 0.7037037037037037,
+   "with_truth": 0,
+   "correct": 0,
+   "misread": 0
+  }
+ ],
+ "note": "YOLOv8n, 30 epochs at 512 px on 2,550 synthetic images (data/train-3k, seed 101, washed-out symbols excluded); no real photos in training",
+ "with_truth": 43,
+ "correct": 34,
+ "misread": 2
+}

@@ -53,6 +53,7 @@ def main() -> None:
     ap.add_argument("--out", type=Path, default=None)
     ap.add_argument("--conf", type=float, default=0.25)
     ap.add_argument("--names", default="ean13,code128,qr,datamatrix")
+    ap.add_argument("--note", default="", help="what model this is, shown on the site")
     a = ap.parse_args()
     out = a.out or a.weights.parent.parent
     names = a.names.split(",")
@@ -66,11 +67,13 @@ def main() -> None:
     metrics = model.val(data=str(out / "real.yaml"), split="val", plots=False, verbose=False)
     summary = {"mAP50": float(metrics.box.map50), "mAP50_95": float(metrics.box.map)}
 
-    conds = {}
+    conds, digits = {}, {}
     cpath = a.real / "conditions.csv"
     if cpath.exists():
         for row in csv.DictReader(cpath.open()):
-            conds[row["photo"]] = (row["condition"] or "unlabelled") + (f" {row['severity']}" if row["severity"] else "")
+            conds[row["photo"]] = (row["condition"] or "unlabelled") + (f" {row['severity']}" if row.get("severity") else "")
+            if row.get("digits"):
+                digits[row["photo"]] = row["digits"].lstrip("0")
 
     per = defaultdict(lambda: defaultdict(int))
     for img_path in sorted((a.real / "images").glob("*.jpg")):
@@ -95,6 +98,13 @@ def main() -> None:
         per[c]["read_full"] += int(bool(full))
         per[c]["read_crop"] += int(bool(crop_reads))
         per[c]["read_either"] += int(bool(full | crop_reads))
+        # where the true digits are known, a read is right or a misread
+        truth = digits.get(img_path.name)
+        if truth:
+            reads = {t.lstrip("0") for t in full | crop_reads}
+            per[c]["with_truth"] += 1
+            per[c]["correct"] += int(truth in reads)
+            per[c]["misread"] += int(bool(reads - {truth}))
 
     rows = []
     for c in sorted(per):
@@ -105,13 +115,20 @@ def main() -> None:
             "read_full": p["read_full"] / max(1, p["photos"]),
             "read_crop": p["read_crop"] / max(1, p["photos"]),
             "read_either": p["read_either"] / max(1, p["photos"]),
+            "with_truth": p["with_truth"], "correct": p["correct"], "misread": p["misread"],
         })
     summary["per_condition"] = rows
+    if a.note:
+        summary["note"] = a.note
+    summary["with_truth"] = sum(r["with_truth"] for r in rows)
+    summary["correct"] = sum(r["correct"] for r in rows)
+    summary["misread"] = sum(r["misread"] for r in rows)
     (out / "real_eval.json").write_text(json.dumps(summary, indent=1))
     md = [f"# Real-photo test: {a.weights}", "",
           f"mAP50 {summary['mAP50']:.3f}, mAP50-95 {summary['mAP50_95']:.3f} on {sum(r['photos'] for r in rows)} photos.", "",
           "| condition | photos | recall@0.5 | read: full frame | read: detector crop | read: either |", "|---|---|---|---|---|---|"]
     md += [f"| {r['condition']} | {r['photos']} | {r['recall50']:.0%} | {r['read_full']:.0%} | {r['read_crop']:.0%} | {r['read_either']:.0%} |" for r in rows]
+    md += ["", f"Photos with known digits: {summary['with_truth']}; read correctly {summary['correct']}, misread {summary['misread']}."]
     (out / "real_eval.md").write_text("\n".join(md) + "\n")
     print("\n".join(md))
 

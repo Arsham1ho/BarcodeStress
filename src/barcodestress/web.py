@@ -266,6 +266,100 @@ LIQUID_SVG = """<svg width="0" height="0" style="position:absolute" aria-hidden=
 <feGaussianBlur in="n" stdDeviation="2" result="b"/>
 <feDisplacementMap in="SourceGraphic" in2="b" scale="22" xChannelSelector="R" yChannelSelector="G"/></filter></svg>"""
 
+# hover definitions for technical words (first use per section)
+GLOSSARY = r"""<style>
+.gt{border-bottom:1.5px dotted rgba(255,106,61,.8);cursor:help;text-decoration:none}
+.gt:hover,.gt:focus{color:#ffb08f;outline:none}
+.gtip{position:fixed;z-index:30;max-width:340px;padding:12px 14px;border-radius:14px;font-size:14px;line-height:1.45;color:var(--text,#f2f3f5);
+  background:rgba(18,20,26,.92);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);pointer-events:none;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 0 0 1px rgba(255,255,255,.12),0 14px 34px -10px rgba(0,0,0,.7);
+  opacity:0;transform:translateY(4px);transition:opacity .12s,transform .12s}
+.gtip.on{opacity:1;transform:none}
+.gtip b{display:block;color:#ff8a5f;font-size:13px;letter-spacing:.02em;margin-bottom:4px}
+</style>
+<script>
+(()=>{
+const G=[
+["IoU","Intersection over Union","How much two boxes overlap, from 0 to 1: the shared area divided by the total area. 1 means the same box. LabelLens flags a label when it overlaps the detector's box too little."],
+["mAP50","mean Average Precision at IoU 0.5","A 0 to 1 score for a detector: it counts a box as found when it overlaps the true box by at least half. 0.95 means almost every barcode found, with very few false boxes."],
+["mAP","mean Average Precision","The standard 0 to 1 score for object detectors: how well they find objects with correctly placed boxes, averaged over classes."],
+["precision","Precision","Of the warnings it gives, how many are right. 96% means 96 of every 100 warnings are real errors."],
+["recall","Recall","Of all the real errors, how many it found. 99% means it missed about 1 in 100."],
+["YOLO","YOLO (You Only Look Once)","A fast family of object detection models. It looks at the image once and returns boxes with a class. Also a label format: one text file per image."],
+["COCO","COCO format","A common dataset format: one JSON file listing the images, the boxes and the categories."],
+["EAN-13","EAN-13","The 13-digit barcode on most retail products in Europe. The last digit is a check digit."],
+["UPC-E","UPC-E","A short 8-digit version of the US UPC barcode, used on small packages."],
+["Code 128","Code 128","A dense 1D barcode that holds letters and digits. Common on shipping labels and in warehouses."],
+["QR","QR code","A square 2D code with three corner squares. It holds text or links and can survive some damage thanks to error correction."],
+["Data Matrix","Data Matrix","A small square 2D code with an L-shaped border, common on medicine, electronics and parts."],
+["check digit","Check digit","The last digit, calculated from the others. It catches most single mistakes, but a wrong read can still pass it by chance."],
+["quiet zone","Quiet zone","The empty margin around a barcode. If something is printed into it, a scanner may not find where the code starts."],
+["ISO/IEC 15416","ISO/IEC 15416","The standard that grades the print quality of 1D barcodes from A (best) to F (fail)."],
+["print grade","Print grade","The A to F quality score of a printed barcode, from the ISO standard. Worse grades read less often."],
+["zxing-cpp","zxing-cpp","A free open-source barcode reading library (C++ with Python bindings). It is not Scandit's engine."],
+["decoder","Decoder","Software that reads the number or text out of a barcode image."],
+["detector","Detector","A trained model that finds where objects are in an image and draws a box around each. It finds codes but does not read them."],
+["synthetic","Synthetic data","Images made by a program instead of photographed. The right answer is known exactly, like the expected value in a unit test."],
+["homography","Homography","A transform that maps a flat rectangle onto a tilted view. Used to place a label on a surface in perspective and move its box with it."],
+["perspective","Perspective","Seeing the label at an angle, so the rectangle looks like a trapezoid."],
+["read rate","Read rate","The share of images where the decoder returned the correct value."],
+["misread","Misread","The decoder returned a value, but the wrong one. Worse than no read, because nobody notices."],
+["false alarm","False alarm","A warning where nothing was actually wrong. Too many and people stop trusting the tool. This is what precision measures."],
+["annotation","Annotation","The label stored with an image: where the box is and what class it is."],
+["dataset card","Dataset card","A short document that says what a dataset contains, how it was made and what its limits are."],
+["seed","Seed","The starting number for the random generator. The same seed always gives exactly the same images."],
+["deterministic","Deterministic","The same input always gives the same output."],
+["gamma","Gamma","A brightness curve that cameras apply. The generator imitates it so images look like phone photos."],
+["module","Module","The narrowest bar or space in a barcode. Barcode sizes are measured in modules."],
+["polygon","Polygon","The exact four corners of the code. More precise than a box when the code is tilted."],
+["threshold","Threshold","A cut-off value: above it, flag; below it, ignore."],
+["injected","Injected errors","Mistakes put into the labels on purpose to test the tool. Because you know where they are, you can measure precision and recall."],
+["GS1","GS1","The global organisation that issues product numbers and defines retail barcodes like EAN-13."],
+["Laplacian","Laplacian","An image filter that reacts to sharp edges. How much it varies is a common sharpness (blur) score."],
+["symbol contrast","Symbol contrast","The difference between the darkest bar and the lightest space. Low contrast is hard to read. One of the ISO grade parameters."],
+["modulation","Modulation","How evenly the bars and spaces contrast across the code. An ISO grade parameter."],
+["defects","Defects","Spots or gaps inside bars and spaces. An ISO grade parameter."],
+["decodability","Decodability","How close the bar widths are to the ideal widths. An ISO grade parameter."],
+["CC0","CC0","A licence that puts the data in the public domain: anyone can use it, no credit needed."],
+["JPEG","JPEG","The lossy image format phones save. Its compression adds small block artefacts that can confuse a reader."],
+["glare","Glare","A bright reflection that washes out part of the code. In BarcodeStress, the hardest condition."],
+["blur","Blur","Soft edges from motion or bad focus. Bars run into each other."],
+["low light","Low light","A dark, noisy image. Harder to read, but much less damaging than glare."]
+];
+const esc=s=>s.replace(/[.*+?^${}()|[\]\\\/]/g,'\\$&');
+const byKey={};G.forEach(g=>byKey[g[0].toLowerCase()]=g);
+const re=new RegExp('\\b('+G.map(g=>g[0]).sort((a,b)=>b.length-a.length).map(esc).join('|')+')(s?)\\b','gi');
+const SKIP='code,pre,a,button,nav,h1,h2,script,style,svg,textarea,label,select,[data-tip],.gt,.tip,.gtip,.tabs';
+const main=document.querySelector('main')||document.body;
+const nodes=[];const w=document.createTreeWalker(main,NodeFilter.SHOW_TEXT);
+while(w.nextNode()){const n=w.currentNode;if(n.nodeValue.trim()&&!n.parentElement.closest(SKIP))nodes.push(n)}
+const seen=new Map();
+nodes.forEach(n=>{
+  const scope=n.parentElement.closest('section')||main;if(!seen.has(scope))seen.set(scope,new Set());const done=seen.get(scope);
+  const s=n.nodeValue;let m,last=0,frag=null;re.lastIndex=0;
+  while((m=re.exec(s))){
+    const g=byKey[m[1].toLowerCase()];if(!g||done.has(g[0]))continue;
+    if(/[A-Z]/.test(g[0])&&m[1]!==g[0])continue;
+    done.add(g[0]);frag=frag||document.createDocumentFragment();
+    frag.appendChild(document.createTextNode(s.slice(last,m.index)));
+    const e=document.createElement('span');e.className='gt';e.tabIndex=0;e.textContent=m[0];e.dataset.g=g[0];frag.appendChild(e);last=m.index+m[0].length;
+  }
+  if(frag){frag.appendChild(document.createTextNode(s.slice(last)));n.parentNode.replaceChild(frag,n)}
+});
+const t=document.createElement('div');t.className='gtip';t.setAttribute('role','tooltip');document.body.appendChild(t);
+let cur=null;
+const show=el=>{const g=byKey[el.dataset.g.toLowerCase()];t.innerHTML='<b></b><span></span>';t.firstChild.textContent=g[1];t.lastChild.textContent=g[2];
+  t.classList.add('on');cur=el;const r=el.getBoundingClientRect(),tw=t.offsetWidth,th=t.offsetHeight;
+  let x=Math.min(Math.max(8,r.left+r.width/2-tw/2),innerWidth-tw-8),y=r.bottom+8;if(y+th>innerHeight-8)y=r.top-th-8;
+  t.style.left=x+'px';t.style.top=y+'px'};
+const hide=()=>{t.classList.remove('on');cur=null};
+document.querySelectorAll('.gt').forEach(el=>{el.addEventListener('mouseenter',()=>show(el));el.addEventListener('mouseleave',hide);
+  el.addEventListener('focus',()=>show(el));el.addEventListener('blur',hide);
+  el.addEventListener('click',e=>{e.stopPropagation();cur===el?hide():show(el)})});
+document.addEventListener('click',hide);addEventListener('scroll',()=>cur&&hide(),{passive:true});
+})();
+</script>"""
+
 SCRIPT = """<script>
 document.addEventListener('click',e=>{const a=e.target.closest('a[href*="#"]');if(!a||e.metaKey||e.ctrlKey)return;const u=new URL(a.href),p=s=>s.replace(/index\\.html$/,'');if(u.origin!==location.origin||p(u.pathname)!==p(location.pathname))return;const t=document.getElementById(u.hash.slice(1));if(!t)return;e.preventDefault();t.scrollIntoView();history.replaceState(null,'',u.hash)});
 (()=>{const n=document.querySelector('.nav');
@@ -331,7 +425,7 @@ def shell(title: str, body: str, backdrop: str | None = None, nav_html: str = ""
     return (f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
             f'<title>{html.escape(title)}</title>{desc}<meta name="theme-color" content="#0c0e13">'
             f'{favicon_tags()}<style>{CSS}</style></head>'
-            f'<body>{LIQUID_SVG}<div class="backdrop"{bg}></div>{nav_html}<main class="wrap">{body}</main>{SCRIPT}</body></html>')
+            f'<body>{LIQUID_SVG}<div class="backdrop"{bg}></div>{nav_html}<main class="wrap">{body}</main>{SCRIPT}{GLOSSARY}</body></html>')
 
 
 def _url_svg(svg: str) -> str:

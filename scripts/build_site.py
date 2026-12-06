@@ -195,7 +195,7 @@ def landing(ds: Path, coco: dict, v: dict, out: Path, bench: dict | None) -> str
         mis_real = (f" On the {bench['with_truth']} photos whose digits are known, the decoder read {bench['correct']} correctly and "
                f"<strong>misread {bench['misread']}</strong>: numbers with a valid check digit that are not the printed one, the failure the synthetic validation also reports.") if bench.get("with_truth") else ""
         sim = (f"<p>A YOLOv8n trained only on synthetic BarcodeStress images, tested on 150 real camera-phone photos of product barcodes "
-               f"(ArTe-Lab collection, CC BY 3.0) it never saw: <strong>mAP50 {bench['mAP50']:.2f}</strong>, mAP50-95 {bench['mAP50_95']:.2f}. "
+               f"(ArTe-Lab collection, CC BY 3.0) it never saw: <strong class='hl'>mAP50 {bench['mAP50']:.2f}</strong>, mAP50-95 {bench['mAP50_95']:.2f}. "
                f"Conditions are measured from each photo's pixels.{mis_real}</p>"
                '<div class="tbl"><table><thead><tr><th>Condition</th><th>Photos</th><th>Barcode found</th><th>Read, full frame</th>'
                f"<th>Read, frame or detector crop</th></tr></thead><tbody>{brow}</tbody></table></div>"
@@ -213,23 +213,23 @@ def landing(ds: Path, coco: dict, v: dict, out: Path, bench: dict | None) -> str
     gF = rate([r for r in rows if r["severity"] <= 1], lambda r: r["print_grade"] == "F")
     pct = lambda kn: f"{kn[0] / kn[1]:.0%}" if kn[1] else "n/a"
     real_card = (f'<div><h3>Does it transfer?</h3><b class="big">{bench["mAP50"]:.2f}</b><p>mAP50 of a detector trained only on these images, '
-                 f'tested on 150 real phone photos it never saw. The synthetic data is realistic enough to learn from.</p></div>') if bench else ""
-    story_html = f"""<section class="glass panel" id="short" aria-labelledby="st">
-  <h2 id="st">In one minute</h2>
+                 f'tested on 150 real phone photos <mark class="hl">it never saw</mark>. The synthetic data is realistic enough to learn from.</p></div>') if bench else ""
+    story_html = f"""<section class="glass panel key" id="short" aria-labelledby="st">
+  <h2 id="st" data-tag="Start here">In one minute</h2>
   <div class="story">
-    <div><h3>The idea</h3><p>Real photos of scanning failures are rare and slow to label. So make the hard images on purpose:
-    the generator draws every code itself, so it knows the right answer for each image, exactly and for free.</p></div>
+    <div><h3>The idea</h3><p>Real photos of scanning failures are rare and slow to label. So <mark class="hl">make the hard images on purpose</mark>:
+    the generator draws every code itself, so it <mark class="hl">knows the right answer for each image</mark>, exactly and for free.</p></div>
     <div><h3>What broke reading</h3><b class="big">{pct(rc)} &rarr; {pct(rg)}</b><p>Clean labels read {pct(rc)} of the time, strong glare {pct(rg)}.
-    Glare is a cliff; low light is a slope ({pct(rl)} at its worst). Print grade A reads {pct(gA)}, grade F {pct(gF)}.</p></div>
+    <mark class="hl">Glare is a cliff</mark>; low light is a slope ({pct(rl)} at its worst). Print grade A reads {pct(gA)}, grade F {pct(gF)}.</p></div>
     {real_card}
-    <div><h3>The dangerous case</h3><b class="big">{len(misreads)}</b><p>wrong reads that still passed the check digit. Worse than no read:
-    nobody notices, and the wrong item goes into the order.</p></div>
+    <div><h3>The dangerous case</h3><b class="big">{len(misreads)}</b><p>wrong reads that still passed the check digit. <mark class="hl">Worse than no read</mark>:
+    <mark class="hl">nobody notices</mark>, and the wrong item goes into the order.</p></div>
   </div>
 </section>"""
     limits_html = f"""<section class="glass panel" id="limits" aria-labelledby="lim">
-  <h2 id="lim">Limits and next steps</h2>
+  <h2 id="lim" data-tag="Honest">Limits and next steps</h2>
   <div class="cols"><div><h3>What these numbers are not</h3><ul>
-    <li>The decoder is zxing-cpp, an open-source library. The results show <strong>which conditions are hard</strong>, not how well any commercial scanner does.</li>
+    <li>The decoder is zxing-cpp, an open-source library. The results show <mark class="hl">which conditions are hard</mark>, not how well any commercial scanner does.</li>
     <li>The real-photo test is small: 150 photos, EAN-13 only.</li>
     <li>Glare and blur are image-space models, not rendered optics. Labels are flat paper: no curved bottles, no screens, no direct part marks.</li>
     <li>The ISO grade leaves out Decodability (1D) and unused error correction, grid and axial non-uniformity (2D).</li></ul></div>
@@ -243,8 +243,8 @@ def landing(ds: Path, coco: dict, v: dict, out: Path, bench: dict | None) -> str
 <header class="glass hero">
   <h1>Barcodes in the conditions<br>where scanning fails.</h1>
   <p class="lead">BarcodeStress generates synthetic barcode and QR datasets under low light, glare, motion blur, steep
-  angles and print damage. Every label is graded to ISO/IEC 15416, every image is annotated and decoded, and every
-  dataset rebuilds byte for byte from its seed.</p>
+  angles and print damage. Every label is <mark class="hl">graded to ISO/IEC 15416</mark>, every image is <mark class="hl">annotated and decoded</mark>, and every
+  dataset <mark class="hl">rebuilds byte for byte</mark> from its seed.</p>
   <div class="cta"><a class="btn btn-primary" href="{REPO}">View on GitHub</a>
   <a class="btn btn-glass" href="sample.zip">Download 48 images</a>
   <a class="btn btn-glass" href="report/index.html">Validation report</a>
@@ -260,7 +260,7 @@ def landing(ds: Path, coco: dict, v: dict, out: Path, bench: dict | None) -> str
 {story_html}
 
 <section class="glass panel" id="explore" aria-labelledby="x">
-  <div class="section-lead"><div><h2 id="x">Watch one label break</h2>
+  <div class="section-lead"><div><h2 id="x" data-tag="Live demo">Watch one label break</h2>
   <p>Pick a condition and drag the severity. This is how every image in the dataset is made, one condition at a time.</p></div></div>
   {explorer_html}
 </section>
@@ -279,9 +279,9 @@ def landing(ds: Path, coco: dict, v: dict, out: Path, bench: dict | None) -> str
   {profile_html}
 </section>
 
-<section class="glass panel" id="results" aria-labelledby="r">
-  <h2 id="r">What still reads</h2>
-  <p>zxing-cpp decoded {read} of {n:,} frames. The print grade measured on the flat label predicts what a decoder reads in the photo.</p>
+<section class="glass panel key" id="results" aria-labelledby="r">
+  <h2 id="r" data-tag="Main result">What still reads</h2>
+  <p>zxing-cpp decoded {read} of {n:,} frames. The <mark class="hl">print grade</mark> measured on the flat label <mark class="hl">predicts what a decoder reads</mark> in the photo.</p>
   {charts(rows)}
   {heat_html}
   <div class="cols">
@@ -298,9 +298,9 @@ def landing(ds: Path, coco: dict, v: dict, out: Path, bench: dict | None) -> str
   </div>
 </section>
 
-<section class="glass panel" aria-labelledby="m">
-  <h2 id="m">Misreads found</h2>
-  <p>A decoder returning a wrong code is worse than returning nothing. Every one here passed its symbology's check digit.</p>
+<section class="glass panel key" id="misreads" aria-labelledby="m">
+  <h2 id="m" data-tag="Key finding">Misreads found</h2>
+  <p>A decoder returning a wrong code <mark class="hl">is worse than returning nothing</mark>. Every one here passed its symbology's check digit.</p>
   <ul class="misreads">{mis}</ul>
 </section>
 
@@ -310,8 +310,8 @@ def landing(ds: Path, coco: dict, v: dict, out: Path, bench: dict | None) -> str
   <div class="gallery">{gallery}</div>
 </section>
 
-<section class="glass panel" aria-labelledby="s">
-  <h2 id="s">Synthetic training, real photos</h2>
+<section class="glass panel key" id="real" aria-labelledby="s">
+  <h2 id="s" data-tag="Proof">Synthetic training, real photos</h2>
   {sim}
 </section>
 

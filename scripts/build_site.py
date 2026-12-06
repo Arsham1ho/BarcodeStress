@@ -33,8 +33,8 @@ LABEL = {"clean": "Clean", "low_light": "Low light", "glare": "Glare", "motion_b
 
 
 def nav_for(prefix: str, current: str) -> str:
-    links = [("Explore", f"{prefix}index.html#explore", True), ("Method", f"{prefix}index.html#method", True),
-             ("Results", f"{prefix}index.html#results", False), ("Report", f"{prefix}report/index.html", False),
+    links = [("In short", f"{prefix}index.html#short", False), ("Explore", f"{prefix}index.html#explore", True), ("Method", f"{prefix}index.html#method", True),
+             ("Results", f"{prefix}index.html#results", False), ("Limits", f"{prefix}index.html#limits", False), ("Report", f"{prefix}report/index.html", False),
              ("Dataset card", f"{prefix}card.html", True)]
     return web.nav(links, f"{prefix}index.html", REPO, current)
 
@@ -192,11 +192,11 @@ def landing(ds: Path, coco: dict, v: dict, out: Path, bench: dict | None) -> str
         brow = "".join(f"<tr><td>{html.escape(name.get(b['condition'], b['condition']))}</td><td class=num>{b['photos']}</td>"
                        f"<td>{web.meter(b['recall50'])}</td><td>{web.meter(b['read_full'])}</td><td>{web.meter(b['read_either'])}</td></tr>"
                        for b in rows_b)
-        mis = (f" On the {bench['with_truth']} photos whose digits are known, the decoder read {bench['correct']} correctly and "
+        mis_real = (f" On the {bench['with_truth']} photos whose digits are known, the decoder read {bench['correct']} correctly and "
                f"<strong>misread {bench['misread']}</strong>: numbers with a valid check digit that are not the printed one, the failure the synthetic validation also reports.") if bench.get("with_truth") else ""
         sim = (f"<p>A YOLOv8n trained only on synthetic BarcodeStress images, tested on 150 real camera-phone photos of product barcodes "
                f"(ArTe-Lab collection, CC BY 3.0) it never saw: <strong>mAP50 {bench['mAP50']:.2f}</strong>, mAP50-95 {bench['mAP50_95']:.2f}. "
-               f"Conditions are measured from each photo's pixels.{mis}</p>"
+               f"Conditions are measured from each photo's pixels.{mis_real}</p>"
                '<div class="tbl"><table><thead><tr><th>Condition</th><th>Photos</th><th>Barcode found</th><th>Read, full frame</th>'
                f"<th>Read, frame or detector crop</th></tr></thead><tbody>{brow}</tbody></table></div>"
                f'<p class="muted">{html.escape(bench.get("note", "").rstrip("."))}. Scripts and data: <a href="{REPO}/tree/main/bench">bench/</a>.</p>')
@@ -206,6 +206,39 @@ def landing(ds: Path, coco: dict, v: dict, out: Path, bench: dict | None) -> str
                "tested on 150 phone photos of product barcodes, per condition. The results replace this note when they "
                f'are in. Scripts and the capture protocol: <a href="{REPO}/tree/main/bench">bench/</a>.</p></div></div>')
 
+    rc = rate(rows, lambda r: r["condition"] == "clean")
+    rg = rate(rows, lambda r: r["condition"] == "glare" and r["severity"] == 3)
+    rl = rate(rows, lambda r: r["condition"] == "low_light" and r["severity"] == 3)
+    gA = rate([r for r in rows if r["severity"] <= 1], lambda r: r["print_grade"] == "A")
+    gF = rate([r for r in rows if r["severity"] <= 1], lambda r: r["print_grade"] == "F")
+    pct = lambda kn: f"{kn[0] / kn[1]:.0%}" if kn[1] else "n/a"
+    real_card = (f'<div><h3>Does it transfer?</h3><b class="big">{bench["mAP50"]:.2f}</b><p>mAP50 of a detector trained only on these images, '
+                 f'tested on 150 real phone photos it never saw. The synthetic data is realistic enough to learn from.</p></div>') if bench else ""
+    story_html = f"""<section class="glass panel" id="short" aria-labelledby="st">
+  <h2 id="st">In one minute</h2>
+  <div class="story">
+    <div><h3>The idea</h3><p>Real photos of scanning failures are rare and slow to label. So make the hard images on purpose:
+    the generator draws every code itself, so it knows the right answer for each image, exactly and for free.</p></div>
+    <div><h3>What broke reading</h3><b class="big">{pct(rc)} &rarr; {pct(rg)}</b><p>Clean labels read {pct(rc)} of the time, strong glare {pct(rg)}.
+    Glare is a cliff; low light is a slope ({pct(rl)} at its worst). Print grade A reads {pct(gA)}, grade F {pct(gF)}.</p></div>
+    {real_card}
+    <div><h3>The dangerous case</h3><b class="big">{len(misreads)}</b><p>wrong reads that still passed the check digit. Worse than no read:
+    nobody notices, and the wrong item goes into the order.</p></div>
+  </div>
+</section>"""
+    limits_html = f"""<section class="glass panel" id="limits" aria-labelledby="lim">
+  <h2 id="lim">Limits and next steps</h2>
+  <div class="cols"><div><h3>What these numbers are not</h3><ul>
+    <li>The decoder is zxing-cpp, an open-source library. The results show <strong>which conditions are hard</strong>, not how well any commercial scanner does.</li>
+    <li>The real-photo test is small: 150 photos, EAN-13 only.</li>
+    <li>Glare and blur are image-space models, not rendered optics. Labels are flat paper: no curved bottles, no screens, no direct part marks.</li>
+    <li>The ISO grade leaves out Decodability (1D) and unused error correction, grid and axial non-uniformity (2D).</li></ul></div>
+  <div><h3>What I would do next</h3><ul>
+    <li>Real photos for QR, Data Matrix and Code 128, so every symbology has a real-world check.</li>
+    <li>Curved and wrinkled labels: cans, bottles, patient wristbands.</li>
+    <li>Several codes in one frame, to test picking the right code, not just reading one.</li>
+    <li>Run the same set through more than one decoder and compare where they differ.</li></ul></div></div>
+</section>"""
     body = f"""
 <header class="glass hero">
   <h1>Barcodes in the conditions<br>where scanning fails.</h1>
@@ -214,7 +247,8 @@ def landing(ds: Path, coco: dict, v: dict, out: Path, bench: dict | None) -> str
   dataset rebuilds byte for byte from its seed.</p>
   <div class="cta"><a class="btn btn-primary" href="{REPO}">View on GitHub</a>
   <a class="btn btn-glass" href="sample.zip">Download 48 images</a>
-  <a class="btn btn-glass" href="report/index.html">Validation report</a></div>
+  <a class="btn btn-glass" href="report/index.html">Validation report</a>
+  <a class="btn btn-glass" href="https://arsham1ho.github.io/LabelLens/">Check the labels: LabelLens</a></div>
   <div class="figures">
     <div><b>{n:,}</b><span>images, seed 7</span></div>
     <div><b>{hit / n:.1%}</b><span>labels on their target ISO grade</span></div>
@@ -222,6 +256,8 @@ def landing(ds: Path, coco: dict, v: dict, out: Path, bench: dict | None) -> str
     <div><b>{len(misreads)}</b><span>misreads caught by decoding</span></div>
   </div>
 </header>
+
+{story_html}
 
 <section class="glass panel" id="explore" aria-labelledby="x">
   <div class="section-lead"><div><h2 id="x">Watch one label break</h2>
@@ -278,6 +314,8 @@ def landing(ds: Path, coco: dict, v: dict, out: Path, bench: dict | None) -> str
   <h2 id="s">Synthetic training, real photos</h2>
   {sim}
 </section>
+
+{limits_html}
 
 <section class="glass panel" aria-labelledby="u">
   <h2 id="u">Use it</h2>

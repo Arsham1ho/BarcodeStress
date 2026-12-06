@@ -6,7 +6,7 @@
   --glass-strong:rgba(18,21,28,.72);
   --glass-hi:rgba(255,255,255,.075);
   --rim:rgba(255,255,255,.14);
-  --text:#f3f4f6;--text-2:rgba(236,239,244,.74);--text-3:rgba(236,239,244,.54);
+  --text:#f3f4f6;--text-2:rgba(236,239,244,.84);--text-3:rgba(236,239,244,.66);
   --link:#9ccbff;
   --r-panel:28px;--r-inner:18px;--r-chip:999px;
   --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--s6:32px;--s7:48px;--s8:72px;
@@ -126,6 +126,12 @@ td.num{text-align:right;font-variant-numeric:tabular-nums}
 .steps b{display:block;color:var(--text);margin-bottom:4px}
 .pending{display:flex;gap:14px;align-items:flex-start;padding:var(--s4) var(--s5);border-radius:var(--r-inner);background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}
 .dot{flex:none;width:8px;height:8px;border-radius:50%;background:#d28e05;margin-top:9px;box-shadow:0 0 0 4px rgba(210,142,5,.2)}
+.story{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px}
+.story>div{padding:20px 22px;border-radius:var(--r-inner);background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 1px rgba(255,255,255,.10)}
+.story h3{margin:0 0 10px;font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--text-3)}
+.story .big{display:block;font-size:34px;line-height:1.1;letter-spacing:-.02em;font-weight:650;margin-bottom:8px;font-variant-numeric:tabular-nums}
+.story p{margin:0;font-size:15px}
+.cols ul{margin-top:0}
 footer{margin:var(--s7) 0 0;color:var(--text-3);font-size:13px;display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between}
 img.wide{max-width:100%;display:block;border-radius:var(--r-inner);margin:var(--s3) 0 var(--s5)}
 
@@ -236,7 +242,7 @@ pre{position:relative}
 </style></head><body><svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="liquid" x="0" y="0" width="100%" height="100%">
 <feTurbulence type="fractalNoise" baseFrequency="0.012 0.03" numOctaves="2" seed="7" result="n"/>
 <feGaussianBlur in="n" stdDeviation="2" result="b"/>
-<feDisplacementMap in="SourceGraphic" in2="b" scale="22" xChannelSelector="R" yChannelSelector="G"/></filter></svg><div class="backdrop" style="background-image:url(bg.jpg)"></div><nav class="nav glass" aria-label="Site"><a class="brand" href="index.html"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><rect x="1" y="1" width="20" height="20" rx="6" fill="rgba(255,255,255,.12)" stroke="rgba(255,255,255,.4)"/><g fill="#fff"><rect x="5" y="6" width="1.6" height="10"/><rect x="8" y="6" width="2.6" height="10"/><rect x="12" y="6" width="1.2" height="10"/><rect x="14.6" y="6" width="2.4" height="10"/></g><rect x="3" y="10.6" width="16" height="0.9" fill="#ff6a3d"/></svg><span>BarcodeStress</span></a><a class="l opt" href="index.html#explore">Explore</a><a class="l opt" href="index.html#method">Method</a><a class="l" href="index.html#results">Results</a><a class="l" href="report/index.html">Report</a><a class="l opt" href="card.html">Dataset card</a><a class="btn btn-glass" href="https://github.com/Arsham1ho/BarcodeStress">GitHub</a></nav><main class="wrap">
+<feDisplacementMap in="SourceGraphic" in2="b" scale="22" xChannelSelector="R" yChannelSelector="G"/></filter></svg><div class="backdrop" style="background-image:url(bg.jpg)"></div><nav class="nav glass" aria-label="Site"><a class="brand" href="index.html"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><rect x="1" y="1" width="20" height="20" rx="6" fill="rgba(255,255,255,.12)" stroke="rgba(255,255,255,.4)"/><g fill="#fff"><rect x="5" y="6" width="1.6" height="10"/><rect x="8" y="6" width="2.6" height="10"/><rect x="12" y="6" width="1.2" height="10"/><rect x="14.6" y="6" width="2.4" height="10"/></g><rect x="3" y="10.6" width="16" height="0.9" fill="#ff6a3d"/></svg><span>BarcodeStress</span></a><a class="l" href="index.html#short">In short</a><a class="l opt" href="index.html#explore">Explore</a><a class="l opt" href="index.html#method">Method</a><a class="l" href="index.html#results">Results</a><a class="l" href="index.html#limits">Limits</a><a class="l" href="report/index.html">Report</a><a class="l opt" href="card.html">Dataset card</a><a class="btn btn-glass" href="https://github.com/Arsham1ho/BarcodeStress">GitHub</a></nav><main class="wrap">
 <header class="glass hero">
   <h1>Barcodes in the conditions<br>where scanning fails.</h1>
   <p class="lead">BarcodeStress generates synthetic barcode and QR datasets under low light, glare, motion blur, steep
@@ -244,7 +250,8 @@ pre{position:relative}
   dataset rebuilds byte for byte from its seed.</p>
   <div class="cta"><a class="btn btn-primary" href="https://github.com/Arsham1ho/BarcodeStress">View on GitHub</a>
   <a class="btn btn-glass" href="sample.zip">Download 48 images</a>
-  <a class="btn btn-glass" href="report/index.html">Validation report</a></div>
+  <a class="btn btn-glass" href="report/index.html">Validation report</a>
+  <a class="btn btn-glass" href="https://arsham1ho.github.io/LabelLens/">Check the labels: LabelLens</a></div>
   <div class="figures">
     <div><b>1,000</b><span>images, seed 7</span></div>
     <div><b>99.2%</b><span>labels on their target ISO grade</span></div>
@@ -252,6 +259,19 @@ pre{position:relative}
     <div><b>5</b><span>misreads caught by decoding</span></div>
   </div>
 </header>
+
+<section class="glass panel" id="short" aria-labelledby="st">
+  <h2 id="st">In one minute</h2>
+  <div class="story">
+    <div><h3>The idea</h3><p>Real photos of scanning failures are rare and slow to label. So make the hard images on purpose:
+    the generator draws every code itself, so it knows the right answer for each image, exactly and for free.</p></div>
+    <div><h3>What broke reading</h3><b class="big">88% &rarr; 0%</b><p>Clean labels read 88% of the time, strong glare 0%.
+    Glare is a cliff; low light is a slope (32% at its worst). Print grade A reads 85%, grade F 33%.</p></div>
+    <div><h3>Does it transfer?</h3><b class="big">0.95</b><p>mAP50 of a detector trained only on these images, tested on 150 real phone photos it never saw. The synthetic data is realistic enough to learn from.</p></div>
+    <div><h3>The dangerous case</h3><b class="big">5</b><p>wrong reads that still passed the check digit. Worse than no read:
+    nobody notices, and the wrong item goes into the order.</p></div>
+  </div>
+</section>
 
 <section class="glass panel" id="explore" aria-labelledby="x">
   <div class="section-lead"><div><h2 id="x">Watch one label break</h2>
@@ -303,7 +323,7 @@ pre{position:relative}
 <section class="glass panel" aria-labelledby="m">
   <h2 id="m">Misreads found</h2>
   <p>A decoder returning a wrong code is worse than returning nothing. Every one here passed its symbology's check digit.</p>
-  <ul class="misreads"> On the 43 photos whose digits are known, the decoder read 34 correctly and <strong>misread 2</strong>: numbers with a valid check digit that are not the printed one, the failure the synthetic validation also reports.</ul>
+  <ul class="misreads"><li><span class="k">Low light 3</span><span><code>5009969563941</code><span class="arrow">read as</span><code>0168968563941</code></span><span class="muted">A different EAN-13 that still passes its check digit</span></li><li><span class="k">Glare 2</span><span><code>4055197130043</code><span class="arrow">read as</span><code>0105519000074</code></span><span class="muted">A shorter UPC-E read out of part of the bars</span></li><li><span class="k">Glare 2</span><span><code>4163937787164</code><span class="arrow">read as</span><code>0116393000074</code></span><span class="muted">A shorter UPC-E read out of part of the bars</span></li><li><span class="k">Glare 2</span><span><code>4088760103427</code><span class="arrow">read as</span><code>0108000008764</code></span><span class="muted">A shorter UPC-E read out of part of the bars</span></li><li><span class="k">Steep tilt 3</span><span><code>8749752509509</code><span class="arrow">read as</span><code>3702752509509</code></span><span class="muted">A different EAN-13 that still passes its check digit</span></li></ul>
 </section>
 
 <section class="glass panel" aria-labelledby="g">
@@ -315,6 +335,20 @@ pre{position:relative}
 <section class="glass panel" aria-labelledby="s">
   <h2 id="s">Synthetic training, real photos</h2>
   <p>A YOLOv8n trained only on synthetic BarcodeStress images, tested on 150 real camera-phone photos of product barcodes (ArTe-Lab collection, CC BY 3.0) it never saw: <strong>mAP50 0.95</strong>, mAP50-95 0.78. Conditions are measured from each photo's pixels. On the 43 photos whose digits are known, the decoder read 34 correctly and <strong>misread 2</strong>: numbers with a valid check digit that are not the printed one, the failure the synthetic validation also reports.</p><div class="tbl"><table><thead><tr><th>Condition</th><th>Photos</th><th>Barcode found</th><th>Read, full frame</th><th>Read, frame or detector crop</th></tr></thead><tbody><tr><td>Clean</td><td class=num>45</td><td>91%<span class="meter" aria-hidden="true"><i style="width:91%"></i></span></td><td>87%<span class="meter" aria-hidden="true"><i style="width:87%"></i></span></td><td>87%<span class="meter" aria-hidden="true"><i style="width:87%"></i></span></td></tr><tr><td>Glare</td><td class=num>25</td><td>100%<span class="meter" aria-hidden="true"><i style="width:100%"></i></span></td><td>72%<span class="meter" aria-hidden="true"><i style="width:72%"></i></span></td><td>76%<span class="meter" aria-hidden="true"><i style="width:76%"></i></span></td></tr><tr><td>Low light</td><td class=num>27</td><td>81%<span class="meter" aria-hidden="true"><i style="width:81%"></i></span></td><td>70%<span class="meter" aria-hidden="true"><i style="width:70%"></i></span></td><td>70%<span class="meter" aria-hidden="true"><i style="width:70%"></i></span></td></tr><tr><td>Angle or curve</td><td class=num>16</td><td>94%<span class="meter" aria-hidden="true"><i style="width:94%"></i></span></td><td>50%<span class="meter" aria-hidden="true"><i style="width:50%"></i></span></td><td>75%<span class="meter" aria-hidden="true"><i style="width:75%"></i></span></td></tr><tr><td>Blur (defocus or motion)</td><td class=num>37</td><td>82%<span class="meter" aria-hidden="true"><i style="width:82%"></i></span></td><td>24%<span class="meter" aria-hidden="true"><i style="width:24%"></i></span></td><td>30%<span class="meter" aria-hidden="true"><i style="width:30%"></i></span></td></tr></tbody></table></div><p class="muted">YOLOv8n, 30 epochs at 512 px on 2,550 synthetic images (data/train-3k, seed 101, washed-out symbols excluded); no real photos in training. Scripts and data: <a href="https://github.com/Arsham1ho/BarcodeStress/tree/main/bench">bench/</a>.</p>
+</section>
+
+<section class="glass panel" id="limits" aria-labelledby="lim">
+  <h2 id="lim">Limits and next steps</h2>
+  <div class="cols"><div><h3>What these numbers are not</h3><ul>
+    <li>The decoder is zxing-cpp, an open-source library. The results show <strong>which conditions are hard</strong>, not how well any commercial scanner does.</li>
+    <li>The real-photo test is small: 150 photos, EAN-13 only.</li>
+    <li>Glare and blur are image-space models, not rendered optics. Labels are flat paper: no curved bottles, no screens, no direct part marks.</li>
+    <li>The ISO grade leaves out Decodability (1D) and unused error correction, grid and axial non-uniformity (2D).</li></ul></div>
+  <div><h3>What I would do next</h3><ul>
+    <li>Real photos for QR, Data Matrix and Code 128, so every symbology has a real-world check.</li>
+    <li>Curved and wrinkled labels: cans, bottles, patient wristbands.</li>
+    <li>Several codes in one frame, to test picking the right code, not just reading one.</li>
+    <li>Run the same set through more than one decoder and compare where they differ.</li></ul></div></div>
 </section>
 
 <section class="glass panel" aria-labelledby="u">

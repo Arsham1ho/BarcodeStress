@@ -20,7 +20,7 @@ CSS = """
   --glass-strong:rgba(18,21,28,.72);
   --glass-hi:rgba(255,255,255,.075);
   --rim:rgba(255,255,255,.14);
-  --text:#f3f4f6;--text-2:rgba(236,239,244,.74);--text-3:rgba(236,239,244,.54);
+  --text:#f3f4f6;--text-2:rgba(236,239,244,.84);--text-3:rgba(236,239,244,.66);
   --link:#9ccbff;
   --r-panel:28px;--r-inner:18px;--r-chip:999px;
   --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--s6:32px;--s7:48px;--s8:72px;
@@ -140,6 +140,12 @@ td.num{text-align:right;font-variant-numeric:tabular-nums}
 .steps b{display:block;color:var(--text);margin-bottom:4px}
 .pending{display:flex;gap:14px;align-items:flex-start;padding:var(--s4) var(--s5);border-radius:var(--r-inner);background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}
 .dot{flex:none;width:8px;height:8px;border-radius:50%;background:#d28e05;margin-top:9px;box-shadow:0 0 0 4px rgba(210,142,5,.2)}
+.story{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px}
+.story>div{padding:20px 22px;border-radius:var(--r-inner);background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 1px rgba(255,255,255,.10)}
+.story h3{margin:0 0 10px;font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--text-3)}
+.story .big{display:block;font-size:34px;line-height:1.1;letter-spacing:-.02em;font-weight:650;margin-bottom:8px;font-variant-numeric:tabular-nums}
+.story p{margin:0;font-size:15px}
+.cols ul{margin-top:0}
 footer{margin:var(--s7) 0 0;color:var(--text-3);font-size:13px;display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between}
 img.wide{max-width:100%;display:block;border-radius:var(--r-inner);margin:var(--s3) 0 var(--s5)}
 

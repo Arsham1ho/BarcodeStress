@@ -146,8 +146,11 @@ td.num{text-align:right;font-variant-numeric:tabular-nums}
 .story .big{display:block;font-size:34px;line-height:1.1;letter-spacing:-.02em;font-weight:650;margin-bottom:8px;font-variant-numeric:tabular-nums}
 .story p{margin:0;font-size:15px}
 .cols ul{margin-top:0}
+.cols>*{min-width:0}
+.explorer>*{min-width:0}
+@media (max-width:860px){.tabs{width:auto}}
 mark.hl,strong.hl{color:#fff;font-weight:600;background:linear-gradient(transparent 58%,rgba(255,106,61,.42) 58%);padding:0 2px;border-radius:2px}
-.panel.key{outline:1px solid rgba(255,106,61,.45);outline-offset:-1px}
+.panel.spotlight{outline:1px solid rgba(255,106,61,.45);outline-offset:-1px}
 h2[data-tag]::after{content:attr(data-tag);display:inline-block;margin-left:14px;vertical-align:4px;padding:4px 11px;border-radius:999px;font-size:12px;font-weight:650;letter-spacing:.06em;text-transform:uppercase;color:#ffc2ad;background:rgba(255,106,61,.16);box-shadow:inset 0 0 0 1px rgba(255,106,61,.35)}
 footer{margin:var(--s7) 0 0;color:var(--text-3);font-size:13px;display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between}
 img.wide{max-width:100%;display:block;border-radius:var(--r-inner);margin:var(--s3) 0 var(--s5)}
@@ -264,6 +267,7 @@ LIQUID_SVG = """<svg width="0" height="0" style="position:absolute" aria-hidden=
 <feDisplacementMap in="SourceGraphic" in2="b" scale="22" xChannelSelector="R" yChannelSelector="G"/></filter></svg>"""
 
 SCRIPT = """<script>
+document.addEventListener('click',e=>{const a=e.target.closest('a[href*="#"]');if(!a||e.metaKey||e.ctrlKey)return;const u=new URL(a.href),p=s=>s.replace(/index\\.html$/,'');if(u.origin!==location.origin||p(u.pathname)!==p(location.pathname))return;const t=document.getElementById(u.hash.slice(1));if(!t)return;e.preventDefault();t.scrollIntoView();history.replaceState(null,'',u.hash)});
 (()=>{const n=document.querySelector('.nav');
  if(n&&navigator.userAgentData&&!matchMedia('(prefers-reduced-transparency: reduce)').matches)n.classList.add('lens');
  const t=document.createElement('div');t.className='tip';t.setAttribute('role','status');document.body.appendChild(t);

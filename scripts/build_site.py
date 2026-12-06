@@ -33,8 +33,8 @@ LABEL = {"clean": "Clean", "low_light": "Low light", "glare": "Glare", "motion_b
 
 
 def nav_for(prefix: str, current: str) -> str:
-    links = [("In short", f"{prefix}index.html#short", False), ("Explore", f"{prefix}index.html#explore", True), ("Method", f"{prefix}index.html#method", True),
-             ("Results", f"{prefix}index.html#results", False), ("Limits", f"{prefix}index.html#limits", False), ("Report", f"{prefix}report/index.html", False),
+    links = [("In short", f"{prefix}index.html#short", True), ("Explore", f"{prefix}index.html#explore", True), ("Method", f"{prefix}index.html#method", True),
+             ("Results", f"{prefix}index.html#results", False), ("Limits", f"{prefix}index.html#limits", True), ("Report", f"{prefix}report/index.html", False),
              ("Dataset card", f"{prefix}card.html", True)]
     return web.nav(links, f"{prefix}index.html", REPO, current)
 
@@ -153,7 +153,7 @@ def landing(ds: Path, coco: dict, v: dict, out: Path, bench: dict | None) -> str
         for src, t, c in pipe) + "</ol>"
     why = {"A": "clean print", "B": "light wear", "C": "visible damage", "D": "heavy damage", "F": "fails a parameter"}
     ladder_html = '<div class="ladder">' + "".join(
-        f'<div class="rung"><img src="{r["img"]}" alt="label at grade {r["grade"]}" loading="lazy"><h4><b>{r["grade"]}</b><span class="muted">{why[r["grade"]]}</span></h4>'
+        f'<div class="rung"><img src="{r["img"]}" alt="label at grade {r["grade"]}" loading="lazy" width="282" height="182"><h4><b>{r["grade"]}</b><span class="muted">{why[r["grade"]]}</span></h4>'
         f'<dl><dt>Symbol contrast</dt><dd>{r["sc"]:.2f}</dd><dt>Modulation</dt><dd>{r["mod"]:.2f}</dd>'
         f'<dt>Defects</dt><dd>{r["defects"]:.2f}</dd><dt>Scans decoded</dt><dd>{r["decode"]:.0%}</dd></dl>'
         f'<p class="why">{html.escape(", ".join(r["kinds"]))}</p></div>' for r in ladder) + "</div>"
@@ -214,7 +214,7 @@ def landing(ds: Path, coco: dict, v: dict, out: Path, bench: dict | None) -> str
     pct = lambda kn: f"{kn[0] / kn[1]:.0%}" if kn[1] else "n/a"
     real_card = (f'<div><h3>Does it transfer?</h3><b class="big">{bench["mAP50"]:.2f}</b><p>mAP50 of a detector trained only on these images, '
                  f'tested on 150 real phone photos <mark class="hl">it never saw</mark>. The synthetic data is realistic enough to learn from.</p></div>') if bench else ""
-    story_html = f"""<section class="glass panel key" id="short" aria-labelledby="st">
+    story_html = f"""<section class="glass panel spotlight" id="short" aria-labelledby="st">
   <h2 id="st" data-tag="Start here">In one minute</h2>
   <div class="story">
     <div><h3>The idea</h3><p>Real photos of scanning failures are rare and slow to label. So <mark class="hl">make the hard images on purpose</mark>:
@@ -279,7 +279,7 @@ def landing(ds: Path, coco: dict, v: dict, out: Path, bench: dict | None) -> str
   {profile_html}
 </section>
 
-<section class="glass panel key" id="results" aria-labelledby="r">
+<section class="glass panel spotlight" id="results" aria-labelledby="r">
   <h2 id="r" data-tag="Main result">What still reads</h2>
   <p>zxing-cpp decoded {read} of {n:,} frames. The <mark class="hl">print grade</mark> measured on the flat label <mark class="hl">predicts what a decoder reads</mark> in the photo.</p>
   {charts(rows)}
@@ -298,7 +298,7 @@ def landing(ds: Path, coco: dict, v: dict, out: Path, bench: dict | None) -> str
   </div>
 </section>
 
-<section class="glass panel key" id="misreads" aria-labelledby="m">
+<section class="glass panel spotlight" id="misreads" aria-labelledby="m">
   <h2 id="m" data-tag="Key finding">Misreads found</h2>
   <p>A decoder returning a wrong code <mark class="hl">is worse than returning nothing</mark>. Every one here passed its symbology's check digit.</p>
   <ul class="misreads">{mis}</ul>
@@ -310,7 +310,7 @@ def landing(ds: Path, coco: dict, v: dict, out: Path, bench: dict | None) -> str
   <div class="gallery">{gallery}</div>
 </section>
 
-<section class="glass panel key" id="real" aria-labelledby="s">
+<section class="glass panel spotlight" id="real" aria-labelledby="s">
   <h2 id="s" data-tag="Proof">Synthetic training, real photos</h2>
   {sim}
 </section>
